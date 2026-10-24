@@ -10,7 +10,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions,
   IconButton, TextField, MenuItem,
   Autocomplete, CircularProgress, Switch, FormControlLabel,
-} from '@mui/material';
+} from '../../../../../shims/mui/material.jsx';
 import CloseIcon       from '@mui/icons-material/Close';
 import StarIcon        from '@mui/icons-material/Star';
 import { useEffect }   from 'react';

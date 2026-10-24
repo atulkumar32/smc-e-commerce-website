@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import PropTypes from 'prop-types';
 import './style.scss';
 
 // ── Common Route Name Dictionary ───────────────────────────────────────────────
@@ -160,15 +159,4 @@ export default function Breadcrumbs({
   );
 }
 
-Breadcrumbs.propTypes = {
-  items: PropTypes.arrayOf(
-    PropTypes.shape({
-      label: PropTypes.node.isRequired,
-      to: PropTypes.string,
-    })
-  ),
-  variant: PropTypes.oneOf(['light', 'dark', 'gold', 'inline']),
-  className: PropTypes.string,
-  showHomeIcon: PropTypes.bool,
-  separator: PropTypes.node,
-};
+

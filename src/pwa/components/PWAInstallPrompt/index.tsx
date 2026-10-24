@@ -1,2 +1,3 @@
-export * from '../../PWAInstallPrompt';
-export { default } from '../../PWAInstallPrompt';
+import PWAInstallPrompt from '../../PWAInstallPrompt';
+
+export default PWAInstallPrompt;

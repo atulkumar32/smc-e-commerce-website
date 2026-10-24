@@ -1,92 +1,82 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Grid,
-  Card,
-  CardContent,
-  Typography,
-  Box,
-  CircularProgress,
-  Tooltip,
-  IconButton,
-} from '@mui/material';
-import InfoIcon from '@mui/icons-material/Info';
-
+import { Info, ArrowRight, Sparkles, TrendingUp } from 'lucide-react';
 import { fetchDashboardStatsAction } from '../../../Actions/DashboardAction';
 import { fetchPendingReviewsAction } from '../../../Actions/ReviewNotificationActions';
 import { STAT_CARDS } from './DashboardData';
+import './style.scss';
 
-// ── Single stat card ───────────────────────────────────────────────────────────
+// ── Single Stat Card (Luxury Redesign) ─────────────────────────────────────────
 function StatCard({ label, value, icon: Icon, color, bg, hasInfo, tooltip, isCurrency, to }) {
   const navigate = useNavigate();
   const displayValue = isCurrency
-    ? `₹${(value ?? 0).toLocaleString()}`
-    : value ?? 0;
+    ? `₹${Number(value || 0).toLocaleString('en-IN')}`
+    : Number(value || 0).toLocaleString('en-IN');
 
   const isClickable = Boolean(to);
 
   return (
-    <Card
+    <div
+      className={`admin-dashboard__card ${isClickable ? 'is-clickable' : ''}`}
       onClick={isClickable ? () => navigate(to) : undefined}
-      sx={{
-        cursor: isClickable ? 'pointer' : 'default',
-        transition: 'all 0.22s ease',
-        border: '1px solid #e4e7ec',
-        borderRadius: '14px',
-        '&:hover': isClickable
-          ? {
-              transform: 'translateY(-3px)',
-              boxShadow: '0 8px 24px rgba(0, 31, 63, 0.1)',
-              borderColor: color,
-            }
-          : undefined,
+      style={{
+        '--card-color': color,
+        '--card-bg-light': bg,
       }}
+      role={isClickable ? 'button' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      onKeyDown={isClickable ? (e) => { if (e.key === 'Enter') navigate(to); } : undefined}
     >
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Box
-          sx={{
-            width: 52,
-            height: 52,
-            borderRadius: 2.5,
-            bgcolor: bg,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            transition: 'transform 0.2s ease',
-          }}
-        >
-          <Icon sx={{ color, fontSize: 26 }} />
-        </Box>
+      {/* Top Accent Gradient Bar & Ambient Glow */}
+      <div className="card-ambient-glow" />
 
-        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Typography variant="body2" color="text.secondary" noWrap>
-              {label}
-            </Typography>
-            {hasInfo && tooltip && (
-              <Tooltip title={tooltip} arrow>
-                <IconButton
-                  size="small"
-                  sx={{ p: 0.3 }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <InfoIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-                </IconButton>
-              </Tooltip>
-            )}
-          </Box>
+      {/* Card Header Row: Label + Icon Box */}
+      <div className="card-top-row">
+        <div className="card-title-group">
+          <span className="card-label" title={label}>
+            {label}
+          </span>
+          {hasInfo && tooltip && (
+            <div className="card-info-wrap" onClick={(e) => e.stopPropagation()}>
+              <Info size={13} className="info-icon" />
+              <div className="card-tooltip" role="tooltip">
+                {tooltip}
+              </div>
+            </div>
+          )}
+        </div>
 
-          <Typography variant="h5" fontWeight={700} noWrap>
-            {displayValue}
-          </Typography>
-        </Box>
-      </CardContent>
-    </Card>
+        <div className="card-icon-box">
+          {Icon && <Icon size={20} />}
+        </div>
+      </div>
+
+      {/* Main Metric Value */}
+      <div className="card-metric-row">
+        <h3 className="card-value" title={String(displayValue)}>
+          {displayValue}
+        </h3>
+      </div>
+
+      {/* Card Footer: Action Badge or Live Status */}
+      <div className="card-bottom-row">
+        {to ? (
+          <span className="card-action-badge">
+            <span>Manage records</span>
+            <ArrowRight size={12} className="action-arrow" />
+          </span>
+        ) : (
+          <span className="card-live-indicator">
+            <span className="live-dot" />
+            <span>Synchronised</span>
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
-// ── Dashboard page ─────────────────────────────────────────────────────────────
+// ── Dashboard Page Component ──────────────────────────────────────────────────
 function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -111,45 +101,68 @@ function DashboardPage() {
 
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <div className="admin-dashboard">
+        <div className="admin-dashboard__loading">
+          <div className="spinner" aria-label="Loading dashboard statistics" />
+        </div>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <Typography color="error" sx={{ py: 4 }}>
-        {error}
-      </Typography>
+      <div className="admin-dashboard">
+        <div className="admin-dashboard__error" role="alert">
+          {error}
+        </div>
+      </div>
     );
   }
 
   return (
-    <Box>
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Welcome back! Here is an overview of your store performance.
-      </Typography>
+    <div className="admin-dashboard">
+      {/* Premium Dashboard Header Banner */}
+      <div className="admin-dashboard__header">
+        <div className="admin-dashboard__title-wrap">
+          <div className="title-row">
+            <h1 className="admin-dashboard__title">Store Intelligence</h1>
+            <span className="admin-dashboard__status-pill">
+              <span className="pulse-dot" />
+              <span>Catalog Active</span>
+            </span>
+          </div>
+          <p className="admin-dashboard__welcome">
+            Real-time analytics, inventory levels, order tracking, and customer performance overview.
+          </p>
+        </div>
 
-      {/* ── Stat cards ── */}
-      <Grid container spacing={2.5}>
+        <div className="admin-dashboard__summary-pill">
+          <TrendingUp size={16} className="trend-icon" />
+          <div className="pill-text">
+            <span className="pill-label">Total Revenue</span>
+            <span className="pill-val">₹{Number(stats?.totalRevenue || 0).toLocaleString('en-IN')}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 4-Column Responsive Grid */}
+      <div className="admin-dashboard__grid">
         {STAT_CARDS.map(({ key, label, icon, color, bg, hasInfo, tooltip, isCurrency, to }) => (
-          <Grid key={key} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
-            <StatCard
-              label={label}
-              value={stats?.[key]}
-              icon={icon}
-              color={color}
-              bg={bg}
-              hasInfo={hasInfo}
-              tooltip={tooltip}
-              isCurrency={isCurrency}
-              to={to}
-            />
-          </Grid>
+          <StatCard
+            key={key}
+            label={label}
+            value={stats?.[key]}
+            icon={icon}
+            color={color}
+            bg={bg}
+            hasInfo={hasInfo}
+            tooltip={tooltip}
+            isCurrency={isCurrency}
+            to={to}
+          />
         ))}
-      </Grid>
-    </Box>
+      </div>
+    </div>
   );
 }
 

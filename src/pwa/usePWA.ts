@@ -29,8 +29,18 @@ export function usePWA() {
     if (typeof window === 'undefined') return false;
     return Boolean(window.deferredPwaPrompt);
   });
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [isInstalled, setIsInstalled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const isStandaloneMode = window.matchMedia('(display-mode: standalone)').matches;
+    const isIOSStandalone = (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    const isTwa = document.referrer.includes('android-app://');
+    return isStandaloneMode || isIOSStandalone || isTwa;
+  });
+  const [isIOS] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const userAgent = window.navigator.userAgent.toLowerCase();
+    return /iphone|ipad|ipod/.test(userAgent) && !(window as unknown as { MSStream?: unknown }).MSStream;
+  });
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [wasOffline, setWasOffline] = useState(false);
@@ -118,26 +128,23 @@ export function usePWA() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Detect iOS
     const userAgent = window.navigator.userAgent.toLowerCase();
     const isAppleDevice = /iphone|ipad|ipod/.test(userAgent) && !(window as unknown as { MSStream?: unknown }).MSStream;
-    setIsIOS(isAppleDevice);
-
     const installed = checkIsInstalled();
-    setIsInstalled(installed);
 
     // On iOS Safari, beforeinstallprompt never fires natively.
     // If not running in standalone mode and prompt not dismissed, enable installability for iOS
     if (isAppleDevice && !installed && !isPromptDismissed()) {
-      setIsInstallable(true);
+      setTimeout(() => {
+        setIsInstallable(true);
+      }, 50);
     }
 
     // Check early preserved prompt
-    if (window.deferredPwaPrompt) {
-      setDeferredPrompt(window.deferredPwaPrompt);
-      if (!installed && !isPromptDismissed()) {
+    if (window.deferredPwaPrompt && !installed && !isPromptDismissed()) {
+      setTimeout(() => {
         setIsInstallable(true);
-      }
+      }, 50);
     }
 
     // 1. Service Worker Ready & Updates Tracking

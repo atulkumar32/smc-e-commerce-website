@@ -4,7 +4,7 @@ import {
   Paper, CircularProgress, Chip, Tooltip,
   Dialog, DialogTitle, DialogContent, DialogActions,
   Button, Divider, Grid, Stack, Snackbar,
-} from '@mui/material';
+} from '../../../shims/mui/material.jsx';
 import RefreshIcon       from '@mui/icons-material/Refresh';
 import BugReportIcon     from '@mui/icons-material/BugReport';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';

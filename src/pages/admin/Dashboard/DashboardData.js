@@ -1,130 +1,140 @@
-import InventoryIcon from '@mui/icons-material/Inventory';
-import PublishedWithChangesIcon from '@mui/icons-material/PublishedWithChanges';
-import UnpublishedIcon from '@mui/icons-material/Unpublished';
-import CategoryIcon from '@mui/icons-material/Category';
-import PeopleIcon from '@mui/icons-material/People';
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
-import TodayIcon from '@mui/icons-material/Today';
-import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
-import PendingIcon from '@mui/icons-material/Pending';
-import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import CancelIcon from '@mui/icons-material/Cancel';
-import InfoIcon from '@mui/icons-material/Info';
-import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
-import RateReviewIcon from '@mui/icons-material/RateReview';
+import {
+  Package,
+  CheckCircle2,
+  FileEdit,
+  FolderTree,
+  Users,
+  UserPlus,
+  ShoppingBag,
+  Clock,
+  Truck,
+  XCircle,
+  IndianRupee,
+  MessageSquareQuote,
+} from 'lucide-react';
 
-// ── Stat card config ───────────────────────────────────────────────────────────
+// ── Premium Stat Card Config ───────────────────────────────────────────────────
 export const STAT_CARDS = [
-  // Products
+  // Products Section
   {
     key: 'totalProducts',
     label: 'Total Products',
-    icon: InventoryIcon,
-    color: '#1565c0',
-    bg: '#e3f2fd',
+    icon: Package,
+    color: '#2563eb',
+    bg: '#eff6ff',
+    to: '/admin/products',
   },
   {
     key: 'totalPublishedProducts',
     label: 'Live Products',
-    icon: PublishedWithChangesIcon,
-    color: '#2e7d32',
-    bg: '#e8f5e9',
+    icon: CheckCircle2,
+    color: '#059669',
+    bg: '#ecfdf5',
+    to: '/admin/products',
   },
   {
     key: 'totalDraftProducts',
-    label: 'Drafts Products',
-    icon: UnpublishedIcon,
-    color: '#ed6c02',
-    bg: '#fff3e0',
+    label: 'Draft Products',
+    icon: FileEdit,
+    color: '#d97706',
+    bg: '#fffbeb',
+    to: '/admin/products',
   },
   {
     key: 'totalCategories',
     label: 'Categories',
-    icon: CategoryIcon,
-    color: '#7b1fa2',
-    bg: '#f3e5f5',
+    icon: FolderTree,
+    color: '#7c3aed',
+    bg: '#f5f3ff',
+    to: '/admin/categories',
   },
 
   // Customer Reviews & Ratings
   {
     key: 'pendingReviewsCount',
-    label: 'New Reviews & Ratings',
-    icon: RateReviewIcon,
-    color: '#d97706',
-    bg: '#fef3c7',
+    label: 'Pending Reviews',
+    icon: MessageSquareQuote,
+    color: '#ea580c',
+    bg: '#fff7ed',
     hasInfo: true,
-    tooltip: 'Customer reviews that are inactive and pending activation (Click to open)',
-    to: '/admin/reviews?filter=pending',
+    tooltip: 'Customer reviews awaiting moderation (Click to review)',
+    to: '/admin/reviews',
   },
 
-  // Users
+  // Users Section
   {
     key: 'totalRegisteredUsers',
-    label: 'Total Registered Users',
-    icon: PeopleIcon,
-    color: '#0288d1',
-    bg: '#e1f5fe',
+    label: 'Registered Users',
+    icon: Users,
+    color: '#0284c7',
+    bg: '#f0f9ff',
+    to: '/admin/users',
   },
   {
     key: 'totalActiveRegisteredUsers',
-    label: 'Active Registered Users',
-    icon: PeopleIcon,
-    color: '#00695c',
-    bg: '#e0f2f1',
-    // hasInfo: true,
-    tooltip: 'Users who logged in during the last 30 days',
+    label: 'Active Users (30d)',
+    icon: Users,
+    color: '#0d9488',
+    bg: '#f0fdfa',
+    hasInfo: true,
+    tooltip: 'Customers who logged in during the last 30 days',
+    to: '/admin/users',
   },
   {
     key: 'totalGuestUsers',
-    label: 'Total Guest Users',
-    icon: PersonAddIcon,
-    color: '#f57c00',
-    bg: '#fff3e0',
+    label: 'Guest Customers',
+    icon: UserPlus,
+    color: '#ca8a04',
+    bg: '#fefce8',
   },
 
-  // Orders
+  // Orders Section
   {
     key: 'totalOrders',
     label: 'Total Orders',
-    icon: ShoppingCartIcon,
-    color: '#283593',
-    bg: '#e8eaf6',
+    icon: ShoppingBag,
+    color: '#4f46e5',
+    bg: '#eef2ff',
+    to: '/admin/orders',
   },
   {
     key: 'pendingOrders',
     label: 'Pending Orders',
-    icon: PendingIcon,
-    color: '#ed6c02',
-    bg: '#fff3e0',
+    icon: Clock,
+    color: '#f59e0b',
+    bg: '#fffbeb',
+    to: '/admin/orders',
   },
   {
     key: 'shippedOrders',
     label: 'Shipped Orders',
-    icon: LocalShippingIcon,
-    color: '#1976d2',
-    bg: '#e3f2fd',
+    icon: Truck,
+    color: '#0284c7',
+    bg: '#f0f9ff',
+    to: '/admin/orders',
   },
   {
     key: 'deliveredOrders',
     label: 'Delivered Orders',
-    icon: CheckCircleIcon,
-    color: '#2e7d32',
-    bg: '#e8f5e9',
+    icon: CheckCircle2,
+    color: '#16a34a',
+    bg: '#f0fdf4',
+    to: '/admin/orders',
   },
   {
     key: 'cancelledOrders',
     label: 'Cancelled Orders',
-    icon: CancelIcon,
-    color: '#c62828',
-    bg: '#ffebee',
+    icon: XCircle,
+    color: '#dc2626',
+    bg: '#fef2f2',
+    to: '/admin/orders',
   },
   {
     key: 'totalRevenue',
     label: 'Total Revenue',
-    icon: AttachMoneyIcon,
-    color: '#2e7d32',
-    bg: '#e8f5e9',
+    icon: IndianRupee,
+    color: '#059669',
+    bg: '#ecfdf5',
     isCurrency: true,
   },
 ];

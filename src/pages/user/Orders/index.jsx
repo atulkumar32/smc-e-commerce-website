@@ -5,7 +5,7 @@ import {
   TextField, InputAdornment, Skeleton, Pagination,
   Card, Chip, IconButton, Tooltip, Dialog, DialogTitle,
   DialogContent, DialogActions, Divider, Avatar,
-} from '@mui/material';
+} from '../../../shims/mui/material.jsx';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';

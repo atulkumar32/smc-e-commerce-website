@@ -1,2 +1,3 @@
-export * from '../../IOSInstallGuide';
-export { default } from '../../IOSInstallGuide';
+import IOSInstallGuide from '../../IOSInstallGuide';
+
+export default IOSInstallGuide;

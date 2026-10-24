@@ -19,7 +19,9 @@
 
 .apv__field {
   .MuiInputBase-root,
-  .MuiFormControl-root {
+  .MuiFormControl-root,
+  .mui-shim-input-wrapper,
+  .mui-shim-form-control {
     width: 100%;
   }
 }

@@ -125,9 +125,7 @@ export const PWAInstallPrompt: React.FC = () => {
             <div className="app-info">
               <span className="app-eyebrow">SHREE MAHAVEER COLLECTIONS</span>
               <h4 className="app-title">Install Shree Mahaveer App</h4>
-              <p className="app-desc">
-                Experience standalone full-screen browsing &amp; offline bag collections access.
-              </p>
+             
             </div>
 
             <button
@@ -141,18 +139,7 @@ export const PWAInstallPrompt: React.FC = () => {
             </button>
           </div>
 
-          {/* Feature Highlights Strip */}
-          <div className="card-perks">
-            <span className="perk-pill">
-              <Zap size={11} className="perk-icon" /> 0.2s Launch
-            </span>
-            <span className="perk-pill">
-              <Sparkles size={11} className="perk-icon" /> Offline Mode
-            </span>
-            <span className="perk-pill">
-              <Smartphone size={11} className="perk-icon" /> Full Screen
-            </span>
-          </div>
+         
 
           {/* Browser Address Bar Notice (when browser prompt is waiting in Omnibox) */}
           {showBrowserNotice && (

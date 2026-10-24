@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Box, Toolbar } from '@mui/material';
-import Sidebar, { DRAWER_WIDTH } from '../Sidebar';
+import Sidebar from '../Sidebar';
 import AdminHeader from '../AdminHeader';
+import './style.scss';
 
 const pageTitles = {
-  '/admin/dashboard': 'Dashboard',
-  '/admin/products': 'Products',
-  '/admin/categories': 'Categories',
-  '/admin/orders': 'Orders',
-  '/admin/users': 'Users',
-  '/admin/shipments': 'Shipments',
+  '/admin/dashboard':    'Dashboard',
+  '/admin/products':     'Products',
+  '/admin/categories':   'Categories',
+  '/admin/orders':       'Orders',
+  '/admin/users':        'Users',
+  '/admin/shipments':    'Shipments',
   '/admin/add-pin-code': 'Add Pin Code',
   '/admin/pincodes':     'Pincodes',
   '/admin/reviews':      'Reviews & Ratings',
@@ -24,24 +24,21 @@ function AdminLayout() {
   const title = pageTitles[location.pathname] || 'Admin';
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: '#ffffff' }}>
-      <AdminHeader title={title} onMenuClick={() => setMobileOpen(true)} />
-      <Sidebar mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          minHeight: '100vh',
-          bgcolor: '#ffffff',
-        }}
-      >
-        <Toolbar />
-        <Box sx={{ p: { xs: 2, sm: 3 } }}>
+    <div className="admin-layout">
+      <AdminHeader
+        title={title}
+        onMenuClick={() => setMobileOpen(true)}
+      />
+      <Sidebar
+        mobileOpen={mobileOpen}
+        onMobileClose={() => setMobileOpen(false)}
+      />
+      <main className="admin-layout__main">
+        <div className="admin-layout__content">
           <Outlet />
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </main>
+    </div>
   );
 }
 

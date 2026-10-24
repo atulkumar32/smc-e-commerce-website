@@ -30,7 +30,7 @@ import {
   FormControl,
   CircularProgress,
   Divider,
-} from '@mui/material';
+} from '../../../shims/mui/material.jsx';
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 import AddIcon from '@mui/icons-material/Add';
@@ -191,14 +191,14 @@ function ProductFiltersBar({
           )}
         </Box>
 
-        {/* Dropdowns Row */}
-        <Stack direction="row" spacing={1.25} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-          <FormControl size="small" sx={{ minWidth: 160 }}>
+        {/* Dropdowns Row (Upper Z-Index Level) */}
+        <Stack direction="row" spacing={1.25} sx={{ flexWrap: 'wrap', alignItems: 'center', position: 'relative', zIndex: 40 }}>
+          <FormControl size="small" sx={{ minWidth: 160, position: 'relative', zIndex: 42 }}>
             <Select
               value={selectedCategory}
               onChange={(e) => onCategoryChange(e.target.value)}
               displayEmpty
-              sx={{ fontSize: '0.82rem', borderRadius: '8px', bgcolor: '#f8fafc', height: 38 }}
+              sx={{ fontSize: '0.84rem', borderRadius: '9px', bgcolor: '#ffffff', height: 38, borderColor: '#cbd5e1' }}
             >
               <MenuItem value="all">All Categories</MenuItem>
               {categories.map((c) => (
@@ -209,11 +209,11 @@ function ProductFiltersBar({
             </Select>
           </FormControl>
 
-          <FormControl size="small" sx={{ minWidth: 170 }}>
+          <FormControl size="small" sx={{ minWidth: 170, position: 'relative', zIndex: 41 }}>
             <Select
               value={sortBy}
               onChange={(e) => onSortChange(e.target.value)}
-              sx={{ fontSize: '0.82rem', borderRadius: '8px', bgcolor: '#f8fafc', height: 38 }}
+              sx={{ fontSize: '0.84rem', borderRadius: '9px', bgcolor: '#ffffff', height: 38, borderColor: '#cbd5e1' }}
             >
               {SORT_OPTIONS.map((o) => (
                 <MenuItem key={o.value} value={o.value}>

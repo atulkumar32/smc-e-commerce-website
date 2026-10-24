@@ -11,7 +11,7 @@ import {
   DialogActions,
   CircularProgress,
   Chip,
-} from '@mui/material';
+} from '../../../shims/mui/material.jsx';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';

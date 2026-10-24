@@ -1,6 +1,472 @@
-.ListItemText-sidebar{
-    color: #fff!important;
+// =============================================================================
+// SIDEBAR — PURE REACT & SCSS (ZERO MUI)
+// =============================================================================
+
+$sidebar-width: 240px;
+$sidebar-bg: #1a2236;
+$active-bg: rgba(99, 179, 237, 0.18);
+$active-color: #63b3ed;
+$idle-color: #94a3b8;
+$hover-bg: rgba(255, 255, 255, 0.06);
+
+// ── Mobile Overlay Backdrop ──────────────────────────────────
+.admin-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1100;
+  animation: sidebarOverlayFade 0.25s ease;
+
+  @media (min-width: 900px) {
+    display: none;
+  }
 }
-.ListItemText-sidebar span{
-    color: #fff!important;
+
+// ── Main Sidebar Element ─────────────────────────────────────
+.admin-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: $sidebar-width;
+  height: 100vh;
+  background-color: $sidebar-bg;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  z-index: 1200;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.18);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+
+  // On Mobile: hidden offscreen by default, slides in when open
+  @media (max-width: 899px) {
+    transform: translateX(-100%);
+
+    &.is-mobile-open {
+      transform: translateX(0);
+    }
+  }
+
+  // On Desktop: always visible
+  @media (min-width: 900px) {
+    transform: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+  }
+
+  // ── Brand Header ───────────────────────────────────────────
+  &__brand {
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    box-sizing: border-box;
+
+    .brand-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background-color: #1565c0;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(21, 101, 192, 0.35);
+
+      svg {
+        width: 19px;
+        height: 19px;
+      }
+    }
+
+    .brand-text {
+      min-width: 0;
+
+      .brand-title {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .brand-sub {
+        font-size: 0.68rem;
+        color: $idle-color;
+        margin: 0;
+        letter-spacing: 0.02em;
+      }
+    }
+  }
+
+  // ── Navigation List ────────────────────────────────────────
+  &__nav {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 10px;
+    box-sizing: border-box;
+
+    &::-webkit-scrollbar {
+      width: 4px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  // ── Navigation Item ────────────────────────────────────────
+  &__item {
+    position: relative;
+    box-sizing: border-box;
+  }
+
+  &__btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    font-family: inherit;
+    text-align: left;
+    transition: all 0.16s ease;
+    box-sizing: border-box;
+
+    &:hover {
+      background-color: $hover-bg;
+      color: #ffffff;
+    }
+
+    &.is-active {
+      background-color: $active-bg;
+      color: #ffffff;
+      font-weight: 600;
+
+      .btn-icon {
+        color: $active-color;
+      }
+    }
+
+    .btn-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+
+      .btn-icon {
+        width: 18px;
+        height: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: inherit;
+
+        svg {
+          width: 18px;
+          height: 18px;
+        }
+      }
+
+      .btn-label {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    .btn-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+
+      .chevron-icon {
+        color: $idle-color;
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+
+        &.is-rotated {
+          transform: rotate(180deg);
+          color: #ffffff;
+        }
+      }
+
+      .active-pill {
+        width: 3px;
+        height: 18px;
+        border-radius: 999px;
+        background-color: $active-color;
+      }
+    }
+  }
+
+  // ── Inline Accordion Submenu (100% Visible & Accessible) ──
+  &__submenu-wrapper {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+
+    &.is-expanded {
+      grid-template-rows: 1fr;
+    }
+  }
+
+  &__submenu {
+    min-height: 0;
+    list-style: none;
+    margin: 4px 0 6px 14px;
+    padding: 3px 0 3px 10px;
+    border-left: 2px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-sizing: border-box;
+  }
+
+  &__submenu-item {
+    position: relative;
+    box-sizing: border-box;
+  }
+
+  &__submenu-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 500;
+    font-family: inherit;
+    text-align: left;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+      transform: translateX(2px);
+
+      .submenu-icon {
+        color: #63b3ed;
+      }
+    }
+
+    &.is-active {
+      background-color: rgba(99, 179, 237, 0.16);
+      color: #63b3ed;
+      font-weight: 600;
+
+      .submenu-icon {
+        color: #63b3ed;
+      }
+
+      .submenu-active-dot {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .submenu-icon {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #64748b;
+      transition: color 0.15s ease;
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    .submenu-label {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .submenu-active-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #63b3ed;
+      box-shadow: 0 0 8px rgba(99, 179, 237, 0.8);
+      flex-shrink: 0;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.18s ease;
+    }
+  }
+
+  // ── Logout Section at Bottom ────────────────────────────────
+  &__footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 12px 10px;
+    box-sizing: border-box;
+
+    .btn-logout {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #ef4444;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 500;
+      font-family: inherit;
+      transition: all 0.15s ease;
+
+      &:hover {
+        background-color: rgba(239, 68, 68, 0.1);
+        color: #f87171;
+      }
+
+      svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+    }
+  }
+}
+
+// =============================================================================
+// LOGOUT CONFIRM MODAL DIALOG (PURE SCSS, NO MUI DIALOG)
+// =============================================================================
+.admin-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: sidebarOverlayFade 0.2s ease;
+  box-sizing: border-box;
+
+  .admin-dialog-card {
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.24);
+    max-width: 420px;
+    width: 100%;
+    padding: 24px;
+    animation: dialogPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    box-sizing: border-box;
+
+    .dialog-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 8px;
+    }
+
+    .dialog-desc {
+      font-size: 0.88rem;
+      color: #64748b;
+      line-height: 1.5;
+      margin: 0 0 22px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+
+      .btn-dialog-cancel {
+        background: transparent;
+        border: 1px solid #cbd5e1;
+        color: #475569;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+
+        &:hover {
+          background-color: #f8fafc;
+          color: #0f172a;
+        }
+      }
+
+      .btn-dialog-confirm {
+        background-color: #ef4444;
+        border: none;
+        color: #ffffff;
+        padding: 8px 18px;
+        border-radius: 8px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
+        transition: all 0.15s ease;
+
+        &:hover {
+          background-color: #dc2626;
+        }
+      }
+    }
+  }
+}
+
+// ── Keyframe Animations ───────────────────────────────────────
+@keyframes sidebarOverlayFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialogPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

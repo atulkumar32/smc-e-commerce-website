@@ -1,0 +1,44 @@
+// =============================================================================
+// ADMIN LAYOUT — PURE REACT & SCSS (ZERO MUI)
+// =============================================================================
+
+$drawer-width: 240px;
+$header-height: 64px;
+
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  color: #1e293b;
+  position: relative;
+  overflow-x: hidden;
+
+  &__main {
+    flex: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    margin-left: 0;
+    transition: margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    background-color: #f8fafc;
+    box-sizing: border-box;
+    width: 100%;
+
+    @media (min-width: 900px) {
+      margin-left: $drawer-width;
+      width: calc(100% - #{$drawer-width});
+    }
+  }
+
+  &__content {
+    flex: 1;
+    padding: 20px 24px 36px;
+    margin-top: $header-height;
+    box-sizing: border-box;
+    max-width: 100%;
+
+    @media (max-width: 600px) {
+      padding: 16px 14px 28px;
+    }
+  }
+}

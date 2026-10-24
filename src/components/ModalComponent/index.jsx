@@ -6,10 +6,9 @@ import {
   DialogContent,
   IconButton,
   Typography,
-  Box,
   Paper,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+} from '../../shims/mui/material.jsx';
+import { X as CloseIcon } from 'lucide-react';
 
 function ModalComponent({
   open,
@@ -37,9 +36,9 @@ function ModalComponent({
       PaperProps={{
         component: Paper,
         sx: {
-          borderRadius: '12px',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.12)',
-          overflow: 'hidden',
+          borderRadius: '16px',
+          boxShadow: '0 25px 60px rgba(0,0,0,0.18)',
+          overflow: 'visible',
           maxHeight: '96vh',
           ...PaperProps.sx,
         },
@@ -78,11 +77,11 @@ function ModalComponent({
               onClick={onClose}
               size="small"
               sx={{
-                color: 'text.secondary',
-                '&:hover': { bgcolor: 'action.hover' },
+                color: '#64748b',
+                '&:hover': { bgcolor: 'rgba(0,0,0,0.06)' },
               }}
             >
-              <CloseIcon fontSize="small" />
+              <CloseIcon size={18} />
             </IconButton>
           )}
         </DialogTitle>

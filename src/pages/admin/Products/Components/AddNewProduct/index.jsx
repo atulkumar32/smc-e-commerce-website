@@ -2,7 +2,7 @@ import {
   Box, Button, Grid, Alert, Paper, Typography, TextField,
   Autocomplete, FormControl, InputLabel, Select, MenuItem,
   FormControlLabel, Switch, Stack, Chip, Divider,
-} from '@mui/material';
+} from '../../../../../shims/mui/material.jsx';
 import useAddNewProduct from './useAddNewProduct';
 import ProductImageUpload from './ProductImageUpload';
 import {
@@ -22,11 +22,11 @@ const F = ({ children, flex = 1 }) => (
 
 function SectionCard({ title, children }) {
   return (
-    <Paper elevation={0} sx={{ border: '1px solid #e8eaed', borderRadius: '10px', mb: 2.5, overflow: 'hidden' }}>
-      <Box sx={{ px: 2.5, py: 1.25, bgcolor: '#f8f9fa', borderBottom: '1px solid #e8eaed' }}>
+    <Paper elevation={0} sx={{ border: '1px solid #e8eaed', borderRadius: '10px', mb: 2.5, overflow: 'visible', position: 'relative' }}>
+      <Box sx={{ px: 2.5, py: 1.25, bgcolor: '#f8f9fa', borderBottom: '1px solid #e8eaed', borderTopLeftRadius: '10px', borderTopRightRadius: '10px' }}>
         <Typography variant="subtitle2" fontWeight={700}>{title}</Typography>
       </Box>
-      <Box sx={{ p: 2.5 }}>{children}</Box>
+      <Box sx={{ p: 2.5, overflow: 'visible' }}>{children}</Box>
     </Paper>
   );
 }

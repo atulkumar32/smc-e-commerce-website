@@ -9,7 +9,7 @@ import {
   CircularProgress, Alert, Stack, Tooltip,
   Dialog, DialogTitle, DialogContent, DialogActions,
   IconButton, TextField, InputAdornment, Divider,
-} from '@mui/material';
+} from '../../../shims/mui/material.jsx';
 import AddIcon             from '@mui/icons-material/Add';
 import CloseIcon           from '@mui/icons-material/Close';
 import MailOutlinedIcon    from '@mui/icons-material/MailOutlined';

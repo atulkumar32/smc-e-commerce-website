@@ -3,7 +3,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions,
   Button, Typography, TextField, Box, CircularProgress,
   Alert, Chip, Stack,
-} from '@mui/material';
+} from '../../shims/mui/material.jsx';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import CancelOutlinedIcon      from '@mui/icons-material/CancelOutlined';
 import { orderStatusAction }   from '../../Actions/OrderStatusAction';

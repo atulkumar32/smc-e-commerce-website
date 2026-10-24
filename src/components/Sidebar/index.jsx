@@ -1,200 +1,161 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Box, Drawer, List, ListItem, ListItemButton,
-  ListItemIcon, ListItemText, Typography,
-  Dialog, DialogTitle, DialogContent, DialogContentText,
-  DialogActions, Button, Popper, Paper, Fade,
-} from '@mui/material';
+  LayoutDashboard,
+  Package,
+  Layers,
+  PlusSquare,
+  FolderTree,
+  ShoppingBag,
+  Users,
+  Truck,
+  MapPin,
+  Palette,
+  Star,
+  Tag,
+  Mail,
+  LogOut,
+  ChevronDown,
+} from 'lucide-react';
 import { clearAdminAuth } from '../../services/apiClients';
-import DashboardIcon        from '@mui/icons-material/Dashboard';
-import InventoryIcon        from '@mui/icons-material/Inventory';
-import ShoppingCartIcon     from '@mui/icons-material/ShoppingCart';
-import PeopleIcon           from '@mui/icons-material/People';
-import CategoryIcon         from '@mui/icons-material/Category';
-import LocalShippingIcon    from '@mui/icons-material/LocalShipping';
-import PinDropOutlinedIcon  from '@mui/icons-material/PinDropOutlined';
-import PaletteIcon          from '@mui/icons-material/Palette';
-import RateReviewIcon       from '@mui/icons-material/RateReview';
-import LocalOfferIcon        from '@mui/icons-material/LocalOffer';
-import MailOutlinedIcon      from '@mui/icons-material/MailOutlined';
-import LogoutIcon           from '@mui/icons-material/Logout';
-import LayersIcon           from '@mui/icons-material/Layers';
-import AddBoxIcon           from '@mui/icons-material/AddBox';
-import ChevronRightIcon     from '@mui/icons-material/ChevronRight';
 import './index.scss';
 
 export const DRAWER_WIDTH = 240;
 
-// ── Design tokens ─────────────────────────────────────────────────────────────
-const SIDEBAR_BG   = '#1a2236';
-const ACTIVE_BG    = 'rgba(99,179,237,0.18)';
-const ACTIVE_COLOR = '#63b3ed';
-const IDLE_COLOR   = '#94a3b8';
-const HOVER_BG     = 'rgba(255,255,255,0.06)';
-
-// ── Nav items ─────────────────────────────────────────────────────────────────
-// children[] = hover flyout sub-items
 const menuItems = [
-  { label: 'Dashboard',         path: '/admin/dashboard',          icon: <DashboardIcon /> },
+  { label: 'Dashboard',         path: '/admin/dashboard',          icon: <LayoutDashboard size={18} /> },
   {
     label: 'Products',
     path:  '/admin/products',
-    icon:  <InventoryIcon />,
+    icon:  <Package size={18} />,
     children: [
-      { label: 'Master Products', path: '/admin/products',   icon: <LayersIcon /> },
-      { label: 'Add Variant',     path: '/admin/add-variant', icon: <AddBoxIcon /> },
+      { label: 'Master Products', path: '/admin/products',    icon: <Layers size={16} /> },
+      { label: 'Add Variant',     path: '/admin/add-variant',  icon: <PlusSquare size={16} /> },
     ],
   },
-  { label: 'Categories',        path: '/admin/categories',         icon: <CategoryIcon /> },
-  { label: 'Orders',            path: '/admin/orders',             icon: <ShoppingCartIcon /> },
-  { label: 'Users',             path: '/admin/users',              icon: <PeopleIcon /> },
-  { label: 'Shipments',         path: '/admin/shipments',          icon: <LocalShippingIcon /> },
-  { label: 'Pincodes',          path: '/admin/pincodes',           icon: <PinDropOutlinedIcon /> },
-  { label: 'Color Codes',       path: '/admin/bulk-upload-colors', icon: <PaletteIcon /> },
-  { label: 'Reviews & Ratings', path: '/admin/reviews',            icon: <RateReviewIcon /> },
-  { label: 'Coupons',           path: '/admin/coupons',            icon: <LocalOfferIcon /> },
-  { label: 'Send Mail',         path: '/admin/send-emails',        icon: <MailOutlinedIcon /> },
+  { label: 'Categories',        path: '/admin/categories',         icon: <FolderTree size={18} /> },
+  { label: 'Orders',            path: '/admin/orders',             icon: <ShoppingBag size={18} /> },
+  { label: 'Users',             path: '/admin/users',              icon: <Users size={18} /> },
+  { label: 'Shipments',         path: '/admin/shipments',          icon: <Truck size={18} /> },
+  { label: 'Pincodes',          path: '/admin/pincodes',           icon: <MapPin size={18} /> },
+  { label: 'Color Codes',       path: '/admin/bulk-upload-colors', icon: <Palette size={18} /> },
+  { label: 'Reviews & Ratings', path: '/admin/reviews',            icon: <Star size={18} /> },
+  { label: 'Coupons',           path: '/admin/coupons',            icon: <Tag size={18} /> },
+  { label: 'Send Mail',         path: '/admin/send-emails',        icon: <Mail size={18} /> },
 ];
 
-// ── Flyout submenu (appears to the right of the sidebar) ──────────────────────
-function FlyoutMenu({ anchorEl, open, children: subs, onNavigate }) {
-  return (
-    <Popper
-      open={open}
-      anchorEl={anchorEl}
-      placement="right-start"
-      transition
-      style={{ zIndex: 1400 }}
-      modifiers={[{ name: 'offset', options: { offset: [0, 4] } }]}
-    >
-      {({ TransitionProps }) => (
-        <Fade {...TransitionProps} timeout={160}>
-          <Paper elevation={8} sx={{
-            bgcolor: '#ffffff',
-            borderRadius: '10px',
-            overflow: 'hidden',
-            minWidth: 196,
-            border: '1px solid #e4e7ec',
-            py: 0.5,
-          }}>
-            {subs.map((sub) => (
-              <Box
-                key={sub.path}
-                onClick={() => onNavigate(sub.path)}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1.25,
-                  px: 1.75,
-                  py: 1,
-                  cursor: 'pointer',
-                  fontSize: '0.83rem',
-                  fontWeight: 500,
-                  color: '#1a2236',
-                  transition: 'background 0.13s, color 0.13s',
-                  '&:hover': {
-                    bgcolor: '#eff6ff',
-                    color: '#1565c0',
-                  },
-                }}
-              >
-                <Box sx={{ color: '#1565c0', display: 'flex', alignItems: 'center' }}>
-                  {sub.icon
-                    ? <Box sx={{ fontSize: 16, display: 'flex' }}>{sub.icon}</Box>
-                    : null}
-                </Box>
-                <Typography variant="body2" fontWeight={500} color="inherit">
-                  {sub.label}
-                </Typography>
-              </Box>
-            ))}
-          </Paper>
-        </Fade>
-      )}
-    </Popper>
-  );
-}
-
-// ── Single nav item (with optional flyout) ────────────────────────────────────
-function NavItem({ item, active, onNavigate, onMobileClose }) {
-  const [anchorEl, setAnchorEl] = useState(null);
+function NavItem({ item, currentPath, onNavigate, onMobileClose }) {
   const hasChildren = Array.isArray(item.children) && item.children.length > 0;
 
-  const handleMouseEnter = (e) => {
-    if (hasChildren) setAnchorEl(e.currentTarget);
-  };
-  const handleMouseLeave = () => {
-    setAnchorEl(null);
-  };
-  const handleClick = () => {
-    if (!hasChildren) {
+  // Check if any sub-item is currently active
+  const isChildActive = hasChildren && item.children.some(
+    (c) => currentPath === c.path ||
+      (c.path !== '/admin/dashboard' && currentPath.startsWith(c.path))
+  );
+
+  // Check if this parent item itself is active (for non-children items)
+  const isParentActive = !hasChildren && (
+    currentPath === item.path ||
+    (item.path !== '/admin/dashboard' && currentPath.startsWith(item.path))
+  );
+
+  // Accordion state: default open if currently on child route
+  const [isOpen, setIsOpen] = useState(isChildActive);
+
+  // Keep accordion open when navigating to child route
+  useEffect(() => {
+    if (isChildActive) {
+      setIsOpen(true);
+    }
+  }, [isChildActive]);
+
+  const handleParentClick = () => {
+    if (hasChildren) {
+      setIsOpen((prev) => !prev);
+    } else {
       onNavigate(item.path);
       onMobileClose?.();
     }
   };
+
   const handleSubNavigate = (path) => {
-    setAnchorEl(null);
     onNavigate(path);
     onMobileClose?.();
   };
 
   return (
-    <ListItem disablePadding sx={{ mb: 0.25, position: 'relative' }}>
-      <ListItemButton
-        selected={active}
-        onClick={handleClick}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        sx={{
-          borderRadius: '8px', py: 0.9, px: 1.5,
-          color: '#ffffff',
-          bgcolor: active ? ACTIVE_BG : 'transparent',
-          '&:hover': { bgcolor: active ? ACTIVE_BG : HOVER_BG, color: '#ffffff' },
-          '&.Mui-selected': { bgcolor: ACTIVE_BG, color: '#ffffff' },
-          '&.Mui-selected:hover': { bgcolor: ACTIVE_BG, color: '#ffffff' },
-          '& .MuiListItemIcon-root': { color: '#ffffff' },
-          '& .MuiTypography-root': { color: '#ffffff' },
-          transition: 'all 0.15s',
-        }}
+    <li className={`admin-sidebar__item ${hasChildren ? 'has-children' : ''} ${isOpen ? 'is-open' : ''}`}>
+      <button
+        type="button"
+        className={`admin-sidebar__btn ${isParentActive || isChildActive ? 'is-active' : ''}`}
+        onClick={handleParentClick}
+        aria-expanded={hasChildren ? isOpen : undefined}
       >
-        <ListItemIcon sx={{ minWidth: 36, color: 'inherit' }}>
-          {item.icon}
-        </ListItemIcon>
-        <ListItemText primary={item.label} />
-        {/* Chevron for items with children */}
-        {hasChildren && (
-          <ChevronRightIcon sx={{ fontSize: 16, color: IDLE_COLOR, flexShrink: 0 }} />
-        )}
-        {/* Active bar */}
-        {active && !hasChildren && (
-          <Box sx={{
-            width: 3, height: 20, borderRadius: 2,
-            bgcolor: ACTIVE_COLOR, flexShrink: 0,
-          }} />
-        )}
-      </ListItemButton>
+        <div className="btn-left">
+          <span className="btn-icon">{item.icon}</span>
+          <span className="btn-label">{item.label}</span>
+        </div>
 
-      {/* Flyout — only rendered when hovered */}
+        <div className="btn-right">
+          {hasChildren && (
+            <ChevronDown
+              size={15}
+              className={`chevron-icon ${isOpen ? 'is-rotated' : ''}`}
+            />
+          )}
+          {isParentActive && !hasChildren && (
+            <span className="active-pill" />
+          )}
+        </div>
+      </button>
+
+      {/* Accordion Submenu (Inline, 100% visible on desktop & mobile, never clipped) */}
       {hasChildren && (
-        <Box onMouseEnter={() => setAnchorEl(anchorEl)} onMouseLeave={handleMouseLeave}>
-          <FlyoutMenu
-            anchorEl={anchorEl}
-            open={Boolean(anchorEl)}
-            children={item.children}
-            onNavigate={handleSubNavigate}
-          />
-        </Box>
+        <div className={`admin-sidebar__submenu-wrapper ${isOpen ? 'is-expanded' : ''}`}>
+          <ul className="admin-sidebar__submenu" role="menu" aria-label={`${item.label} submenu`}>
+            {item.children.map((sub) => {
+              const isSubActive =
+                currentPath === sub.path ||
+                (sub.path !== '/admin/dashboard' && currentPath.startsWith(sub.path));
+
+              return (
+                <li key={sub.path} className="admin-sidebar__submenu-item" role="none">
+                  <button
+                    type="button"
+                    className={`admin-sidebar__submenu-btn ${isSubActive ? 'is-active' : ''}`}
+                    onClick={() => handleSubNavigate(sub.path)}
+                    role="menuitem"
+                  >
+                    <span className="submenu-icon">{sub.icon}</span>
+                    <span className="submenu-label">{sub.label}</span>
+                    {isSubActive && <span className="submenu-active-dot" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
-    </ListItem>
+    </li>
   );
 }
 
-// ── Sidebar ───────────────────────────────────────────────────────────────────
 function Sidebar({ mobileOpen, onMobileClose }) {
-  const navigate  = useNavigate();
-  const location  = useLocation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [logoutOpen, setLogoutOpen] = useState(false);
+
+  // Close mobile sidebar on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (logoutOpen) setLogoutOpen(false);
+        else if (mobileOpen) onMobileClose?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, logoutOpen, onMobileClose]);
 
   const handleLogout = () => {
     clearAdminAuth();
@@ -202,120 +163,95 @@ function Sidebar({ mobileOpen, onMobileClose }) {
     navigate('/admin/login', { replace: true });
   };
 
-  const isActive = (item) => {
-    if (item.children) {
-      return item.children.some(
-        (c) => location.pathname === c.path ||
-          (c.path !== '/admin/dashboard' && location.pathname.startsWith(c.path))
-      );
-    }
-    return location.pathname === item.path ||
-      (item.path !== '/admin/dashboard' && location.pathname.startsWith(item.path));
-  };
-
-  const drawerContent = (
-    <Box sx={{
-      height: '100%', display: 'flex', flexDirection: 'column',
-      bgcolor: SIDEBAR_BG, color: '#fff',
-    }}>
-      {/* ── Brand ── */}
-      <Box sx={{
-        px: 2.5, py: 2.25,
-        display: 'flex', alignItems: 'center', gap: 1.5,
-        borderBottom: '1px solid rgba(255,255,255,0.07)',
-      }}>
-        <Box sx={{
-          width: 34, height: 34, borderRadius: '8px',
-          bgcolor: '#1565c0', display: 'flex',
-          alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-        }}>
-          <DashboardIcon sx={{ color: '#fff', fontSize: 18 }} />
-        </Box>
-        <Box>
-          <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: '0.875rem', lineHeight: 1.2 }}>
-            Shree Mahaveer
-          </Typography>
-          <Typography sx={{ color: IDLE_COLOR, fontSize: '0.66rem' }}>
-            Collections Admin
-          </Typography>
-        </Box>
-      </Box>
-
-      {/* ── Nav items ── */}
-      <List sx={{ px: 1.25, py: 1.5, flex: 1, overflow: 'visible' }}>
-        {menuItems.map((item) => (
-          <NavItem
-            key={item.path}
-            item={item}
-            active={isActive(item)}
-            onNavigate={(path) => navigate(path)}
-            onMobileClose={onMobileClose}
-          />
-        ))}
-      </List>
-
-      {/* ── Logout ── */}
-      <Box sx={{ borderTop: '1px solid rgba(255,255,255,0.07)', px: 1.25, py: 1.5 }}>
-        <ListItemButton
-          onClick={() => { setLogoutOpen(true); onMobileClose?.(); }}
-          sx={{
-            borderRadius: '8px', py: 0.9, px: 1.5,
-            color: '#ef4444',
-            '&:hover': { bgcolor: 'rgba(239,68,68,0.1)' },
-          }}
-        >
-          <ListItemIcon sx={{ minWidth: 36, color: 'inherit' }}>
-            <LogoutIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText
-            primary="Logout"
-            sx={{ '& .MuiTypography-root': { fontSize: '0.82rem', fontWeight: 500, color: 'inherit' } }}
-          />
-        </ListItemButton>
-      </Box>
-    </Box>
-  );
-
   return (
-    <Box component="nav" sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
-      {/* Logout confirm */}
-      <Dialog open={logoutOpen} onClose={() => setLogoutOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Confirm Logout</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Are you sure you want to logout? This will clear your admin session.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setLogoutOpen(false)} color="inherit">Cancel</Button>
-          <Button onClick={handleLogout} color="error" variant="contained">Logout</Button>
-        </DialogActions>
-      </Dialog>
+    <>
+      {/* Mobile Backdrop Overlay */}
+      {mobileOpen && (
+        <div
+          className="admin-sidebar-overlay"
+          onClick={onMobileClose}
+          aria-hidden="true"
+        />
+      )}
 
-      {/* Mobile drawer */}
-      <Drawer variant="temporary" open={mobileOpen} onClose={onMobileClose}
-        ModalProps={{ keepMounted: true }}
-        sx={{
-          display: { xs: 'block', md: 'none' },
-          '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box', bgcolor: SIDEBAR_BG, overflow: 'visible' },
-        }}>
-        {drawerContent}
-      </Drawer>
+      {/* Main Sidebar Element */}
+      <aside className={`admin-sidebar ${mobileOpen ? 'is-mobile-open' : ''}`} aria-label="Admin navigation sidebar">
+        {/* Brand Header */}
+        <div className="admin-sidebar__brand">
+          <div className="brand-icon-box">
+            <LayoutDashboard size={19} />
+          </div>
+          <div className="brand-text">
+            <h2 className="brand-title">Shree Mahaveer</h2>
+            <span className="brand-sub">Collections Admin</span>
+          </div>
+        </div>
 
-      {/* Desktop drawer */}
-      <Drawer variant="permanent" open
-        sx={{
-          display: { xs: 'none', md: 'block' },
-          '& .MuiDrawer-paper': {
-            width: DRAWER_WIDTH, boxSizing: 'border-box',
-            bgcolor: SIDEBAR_BG, border: 'none',
-            borderRight: '1px solid rgba(255,255,255,0.06)',
-            overflow: 'visible',  // allows flyout to escape the drawer
-          },
-        }}>
-        {drawerContent}
-      </Drawer>
-    </Box>
+        {/* Navigation Items */}
+        <nav className="admin-sidebar__nav">
+          <ul className="admin-sidebar__list">
+            {menuItems.map((item) => (
+              <NavItem
+                key={item.path}
+                item={item}
+                currentPath={location.pathname}
+                onNavigate={(path) => navigate(path)}
+                onMobileClose={onMobileClose}
+              />
+            ))}
+          </ul>
+        </nav>
+
+        {/* Logout Button */}
+        <div className="admin-sidebar__footer">
+          <button
+            type="button"
+            className="btn-logout"
+            onClick={() => {
+              setLogoutOpen(true);
+              onMobileClose?.();
+            }}
+          >
+            <LogOut size={18} />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Logout Confirmation Modal (Pure React + SCSS) */}
+      {logoutOpen && (
+        <div
+          className="admin-dialog-backdrop"
+          onClick={() => setLogoutOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-dialog-title"
+        >
+          <div className="admin-dialog-card" onClick={(e) => e.stopPropagation()}>
+            <h3 id="logout-dialog-title" className="dialog-title">Confirm Logout</h3>
+            <p className="dialog-desc">
+              Are you sure you want to logout? This will clear your admin session.
+            </p>
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="btn-dialog-cancel"
+                onClick={() => setLogoutOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-dialog-confirm"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
