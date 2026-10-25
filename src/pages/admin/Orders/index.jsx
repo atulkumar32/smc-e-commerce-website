@@ -368,22 +368,17 @@ function OrdersPage() {
 
       {/* ── Table + Pagination ── */}
       {orders.length > 0 && (
-        <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', overflow: 'hidden' }}>
-          <TableComponent
-            columns={columns}
-            rows={orders}
-            page={0}
-            rowsPerPage={rowsPerPage}
-            totalCount={orders.length}
-            getRowId={(row) => row.order_id || row.id}
-            emptyMessage="No orders found."
-          />
-          <AdminPagination
-            page={page} totalRecords={totalRecords} rowsPerPage={rowsPerPage}
-            onPageChange={setPage}
-            onRowsPerPageChange={(n) => { setRowsPerPage(n); setPage(0); }}
-          />
-        </Paper>
+        <TableComponent
+          columns={columns}
+          rows={orders}
+          page={page}
+          rowsPerPage={rowsPerPage}
+          totalCount={totalRecords}
+          onPageChange={setPage}
+          onRowsPerPageChange={(n) => { setRowsPerPage(n); setPage(0); }}
+          getRowId={(row) => row.order_id || row.id}
+          emptyMessage="No orders found."
+        />
       )}
 
       {/* ── Approve / Reject Dialog ── */}

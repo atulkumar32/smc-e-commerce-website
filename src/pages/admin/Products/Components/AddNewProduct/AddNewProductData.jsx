@@ -1,4 +1,4 @@
-export const BRAND_OPTIONS = ['SMC', 'KSC'];
+export const BRAND_OPTIONS = ['Vorano', 'Imported'];
 
 export const MATERIAL_OPTIONS = [
   'Polyester',

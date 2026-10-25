@@ -32,27 +32,27 @@ function AdminPagination({
   return (
     <Box
       sx={{
-        display:         'flex',
-        alignItems:      'center',
-        justifyContent:  'space-between',
-        flexWrap:        'wrap',
-        gap:             1.5,
-        px: 2, py: 1.5,
-        borderTop:       '1px solid',
-        borderColor:     'divider',
-        bgcolor:         'background.paper',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 1.5,
+        px: 2.5,
+        py: 1.5,
+        borderTop: '1px solid #e2e8f0',
+        bgcolor: '#ffffff',
       }}
     >
       {/* ── Record count ── */}
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{ color: '#64748b', fontSize: '0.8rem' }}>
         {totalRecords === 0
           ? 'No records'
-          : `Showing ${from}–${to} of ${totalRecords.toLocaleString()}`}
+          : `Showing ${from}–${to} of ${totalRecords.toLocaleString()} records`}
       </Typography>
 
       {/* ── Rows per page ── */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography variant="body2" color="text.secondary" noWrap>
+        <Typography variant="body2" sx={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
           Rows per page:
         </Typography>
         <FormControl size="small" variant="outlined" sx={{ minWidth: 70 }}>
@@ -61,7 +61,7 @@ function AdminPagination({
             onChange={(e) => {
               if (onRowsPerPageChange) onRowsPerPageChange(Number(e.target.value));
             }}
-            sx={{ fontSize: '0.8rem', height: 32 }}
+            sx={{ fontSize: '0.8rem', height: 32, borderRadius: '6px', bgcolor: '#f8fafc', borderColor: '#cbd5e1' }}
           >
             {rowsPerPageOptions.map((n) => (
               <MenuItem key={n} value={n} sx={{ fontSize: '0.8rem' }}>{n}</MenuItem>

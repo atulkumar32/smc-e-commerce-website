@@ -1,0 +1,278 @@
+// =============================================================================
+// COMMON DROPDOWN — STANDARDIZED HEIGHT & LUXURY DESIGN
+// =============================================================================
+
+$dropdown-height: 40px;
+$border-color: #cbd5e1;
+$border-focus: #2563eb;
+$border-radius: 9px;
+
+.common-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 5px;
+  font-family: inherit;
+  box-sizing: border-box;
+
+  &--full {
+    width: 100%;
+  }
+
+  .common-dropdown-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    letter-spacing: 0.01em;
+  }
+
+  .common-dropdown-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: $dropdown-height;
+    background-color: #ffffff;
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    padding: 0 12px;
+    box-sizing: border-box;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.84rem;
+    color: #0f172a;
+    outline: none;
+    gap: 8px;
+    text-align: left;
+    transition: all 0.16s ease;
+
+    &:hover:not(:disabled) {
+      border-color: #94a3b8;
+    }
+
+    &:focus-visible,
+    &.is-open {
+      border-color: $border-focus;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      background-color: #ffffff;
+    }
+
+    &:disabled {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    &.is-error {
+      border-color: #ef4444;
+
+      &:focus-visible,
+      &.is-open {
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+      }
+    }
+
+    .trigger-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+
+      .dropdown-icon {
+        color: #94a3b8;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+
+        svg {
+          width: 15px;
+          height: 15px;
+        }
+      }
+
+      .dropdown-label-text {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 500;
+
+        &.is-placeholder {
+          color: #94a3b8;
+          font-weight: 400;
+        }
+      }
+    }
+
+    .trigger-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+
+      .dropdown-clear-btn {
+        border: none;
+        background: transparent;
+        padding: 2px;
+        color: #94a3b8;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+
+        &:hover {
+          background: #f1f5f9;
+          color: #0f172a;
+        }
+
+        svg {
+          width: 13px;
+          height: 13px;
+        }
+      }
+
+      .dropdown-caret {
+        color: #64748b;
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+        &.is-rotated {
+          transform: rotate(180deg);
+        }
+
+        svg {
+          width: 15px;
+          height: 15px;
+        }
+      }
+    }
+  }
+
+  // ── Floating Popup Menu ──────────────────────────────────────
+  .common-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    min-width: 100%;
+    z-index: 99999;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: dropdownMenuIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    box-sizing: border-box;
+
+    .dropdown-search-wrap {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #f8fafc;
+
+      .dropdown-search-input {
+        width: 100%;
+        padding: 6px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #ffffff;
+        font-size: 0.8rem;
+        outline: none;
+        color: #0f172a;
+        box-sizing: border-box;
+
+        &:focus {
+          border-color: #2563eb;
+        }
+      }
+    }
+
+    .dropdown-options-list {
+      list-style: none;
+      margin: 0;
+      padding: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+      box-sizing: border-box;
+
+      &::-webkit-scrollbar {
+        width: 5px;
+      }
+      &::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 999px;
+      }
+
+      .dropdown-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        font-size: 0.83rem;
+        color: #1e293b;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease;
+        user-select: none;
+
+        &:hover {
+          background-color: #f1f5f9;
+          color: #0f172a;
+        }
+
+        &.is-selected {
+          background-color: #eff6ff;
+          color: #1565c0;
+          font-weight: 600;
+        }
+
+        .option-text {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .option-check {
+          color: #1565c0;
+          display: flex;
+          align-items: center;
+          margin-left: 8px;
+
+          svg {
+            width: 14px;
+            height: 14px;
+          }
+        }
+      }
+
+      .dropdown-no-options {
+        padding: 16px 12px;
+        text-align: center;
+        font-size: 0.8rem;
+        color: #94a3b8;
+      }
+    }
+  }
+
+  .common-dropdown-error {
+    font-size: 0.72rem;
+    color: #ef4444;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+}
+
+@keyframes dropdownMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

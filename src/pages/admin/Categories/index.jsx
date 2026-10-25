@@ -153,16 +153,18 @@ function CategoriesPage() {
       id: 'category_id',
       label: 'Category ID',
       render: (row) => (
-        <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: '0.78rem', color: 'text.secondary' }}>
+        <span className="table-id-pill">
           {row.category_id || row.raw?.category_id || '—'}
-        </Typography>
+        </span>
       ),
     },
     {
       id: 'name',
       label: 'Sub-Category Name',
       render: (row) => (
-        <Typography fontWeight={500}>{getCategoryName(row)}</Typography>
+        <Typography sx={{ fontWeight: 600, color: '#0f172a', fontSize: '0.86rem' }}>
+          {getCategoryName(row)}
+        </Typography>
       ),
     },
     {
@@ -171,12 +173,16 @@ function CategoriesPage() {
       render: (row) => {
         const name = row.main_category_name || row.raw?.main_category_name;
         const id   = row.main_category_id   || row.raw?.main_category_id;
-        if (!name && !id) return <Typography variant="body2" color="text.disabled">—</Typography>;
+        if (!name && !id) return <span style={{ color: '#94a3b8' }}>—</span>;
         return (
           <Box>
-            <Typography variant="body2" fontWeight={500}>{name || '—'}</Typography>
+            <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+              {name || '—'}
+            </Typography>
             {id && (
-              <Typography variant="caption" color="text.secondary">ID: {id}</Typography>
+              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.72rem' }}>
+                ID: {id}
+              </Typography>
             )}
           </Box>
         );
@@ -186,8 +192,17 @@ function CategoriesPage() {
       id: 'description',
       label: 'Description',
       render: (row) => (
-        <Typography variant="body2" color="text.secondary"
-          sx={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <Typography
+          variant="body2"
+          sx={{
+            maxWidth: 240,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            color: '#64748b',
+            fontSize: '0.82rem',
+          }}
+        >
           {row.description?.trim() || '—'}
         </Typography>
       ),
@@ -197,7 +212,12 @@ function CategoriesPage() {
       label: 'Status',
       render: (row) => {
         const active = row.raw?.status === 1 || row.raw?.status === '1' || row.raw?.status === 'active';
-        return <Chip label={active ? 'Active' : 'Inactive'} size="small" color={active ? 'success' : 'default'} />;
+        return (
+          <span className={`table-status-pill ${active ? 'is-active' : 'is-inactive'}`}>
+            <span className="status-dot" />
+            {active ? 'Active' : 'Inactive'}
+          </span>
+        );
       },
     },
     {
@@ -205,10 +225,16 @@ function CategoriesPage() {
       label: 'Created',
       render: (row) => {
         const dt = row.raw?.created_at || row.created_at || row.createdAt;
-        if (!dt) return '—';
+        if (!dt) return <span style={{ color: '#94a3b8' }}>—</span>;
         try {
-          return new Date(dt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-        } catch { return dt; }
+          return (
+            <span style={{ fontSize: '0.82rem', color: '#475569', whiteSpace: 'nowrap' }}>
+              {new Date(dt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+            </span>
+          );
+        } catch {
+          return dt;
+        }
       },
     },
     {
@@ -216,14 +242,26 @@ function CategoriesPage() {
       label: 'Actions',
       align: 'right',
       render: (row) => (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-          <IconButton size="small" color="primary" onClick={() => openEditModal(row)} aria-label="Edit category">
+        <div className="table-action-group" style={{ justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="table-action-btn edit"
+            onClick={() => openEditModal(row)}
+            title="Edit category"
+            aria-label="Edit category"
+          >
             <EditOutlinedIcon fontSize="small" />
-          </IconButton>
-          <IconButton size="small" color="error" onClick={() => setDeleteDialog({ open: true, category: row })} aria-label="Delete category">
+          </button>
+          <button
+            type="button"
+            className="table-action-btn delete"
+            onClick={() => setDeleteDialog({ open: true, category: row })}
+            title="Delete category"
+            aria-label="Delete category"
+          >
             <DeleteOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Box>
+          </button>
+        </div>
       ),
     },
   ];

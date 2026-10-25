@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePWA } from './usePWA';
-import { Download, X, Sparkles, Share, Smartphone, Zap } from 'lucide-react';
+import { Download, X, Share } from 'lucide-react';
 import './PWA.scss';
 
 const TOTAL_COUNTDOWN_SECONDS = 10;

@@ -1,5 +1,4 @@
 // src/components/ModalComponent/index.jsx
-import React from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -37,27 +36,30 @@ function ModalComponent({
         component: Paper,
         sx: {
           borderRadius: '16px',
-          boxShadow: '0 25px 60px rgba(0,0,0,0.18)',
+          border: '1px solid #e2e8f0',
+          boxShadow: '0 25px 60px -12px rgba(15, 23, 42, 0.25)',
           overflow: 'visible',
-          maxHeight: '96vh',
+          maxHeight: '94vh',
           ...PaperProps.sx,
         },
         ...PaperProps,
       }}
       {...rest}
     >
-      {/* Header */}
+      {/* Luxury Modal Header */}
       {title && (
         <DialogTitle
           sx={{
             m: 0,
-            p: 3,
+            px: 3,
+            py: 2,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            bgcolor: '#f8f9fa',
+            borderBottom: '1px solid #e2e8f0',
+            bgcolor: '#ffffff',
+            borderTopLeftRadius: '16px',
+            borderTopRightRadius: '16px',
             ...titleProps.sx,
           }}
           {...titleProps}
@@ -65,8 +67,12 @@ function ModalComponent({
           <Typography
             variant="h6"
             component="div"
-            fontWeight={700}
-            fontSize="1.05rem"
+            sx={{
+              fontWeight: 800,
+              fontSize: '1.1rem',
+              color: '#0f172a',
+              letterSpacing: '-0.01em',
+            }}
           >
             {title}
           </Typography>
@@ -77,23 +83,32 @@ function ModalComponent({
               onClick={onClose}
               size="small"
               sx={{
+                width: 32,
+                height: 32,
+                borderRadius: '8px',
+                bgcolor: '#f1f5f9',
                 color: '#64748b',
-                '&:hover': { bgcolor: 'rgba(0,0,0,0.06)' },
+                transition: 'all 0.15s ease',
+                '&:hover': {
+                  bgcolor: '#e2e8f0',
+                  color: '#0f172a',
+                },
               }}
             >
-              <CloseIcon size={18} />
+              <CloseIcon size={16} />
             </IconButton>
           )}
         </DialogTitle>
       )}
 
-      {/* Content */}
+      {/* Modal Content */}
       <DialogContent
-        dividers={scroll === 'paper'}
+        dividers={false}
         sx={{
-          p: { xs: 2, sm: 3 },
+          p: { xs: 2.5, sm: 3 },
           overflowY: 'auto',
-          maxHeight: 'calc(96vh - 80px)', // Adjust based on header height
+          maxHeight: 'calc(94vh - 80px)',
+          bgcolor: '#fcfcfd',
           ...contentProps.sx,
         }}
         {...contentProps}

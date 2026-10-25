@@ -383,11 +383,12 @@
 
 // FORM STYLES
 .mui-shim-form-control {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   position: relative;
   box-sizing: border-box;
   vertical-align: top;
+  width: 100%;
 
   &.full-width {
     width: 100%;
@@ -411,6 +412,7 @@
   display: flex;
   align-items: center;
   width: 100%;
+  height: 40px;
   border: 1px solid #cbd5e1;
   border-radius: 9px;
   background-color: #ffffff;
@@ -437,15 +439,21 @@
     background-color: #f8fafc;
     cursor: not-allowed;
   }
+
+  &:has(.multiline) {
+    height: auto;
+    min-height: 80px;
+  }
 }
 
 .mui-shim-input, .mui-shim-input-base {
   flex: 1;
   width: 100%;
-  padding: 8px 12px;
+  height: 100%;
+  padding: 0 12px;
   border: none;
   background: transparent;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-family: inherit;
   color: #0f172a;
   box-sizing: border-box;
@@ -460,13 +468,15 @@
   }
 
   &.size-small {
-    padding: 6px 10px;
+    padding: 0 10px;
     font-size: 0.82rem;
   }
 
   &.multiline {
     resize: vertical;
     min-height: 76px;
+    height: auto;
+    padding: 8px 12px;
     line-height: 1.5;
   }
 }
@@ -504,10 +514,11 @@
 // SELECT STYLES WITH CUSTOM SVG CHEVRON
 .mui-shim-select {
   width: 100%;
-  padding: 8px 34px 8px 12px;
+  height: 40px;
+  padding: 0 34px 0 12px;
   border: 1px solid #cbd5e1;
   border-radius: 9px;
-  font-size: 0.87rem;
+  font-size: 0.86rem;
   font-family: inherit;
   color: #0f172a;
   background-color: #ffffff;
@@ -532,7 +543,8 @@
   }
 
   &.size-small {
-    padding: 6px 30px 6px 10px;
+    height: 40px;
+    padding: 0 30px 0 10px;
     font-size: 0.82rem;
   }
 }
@@ -541,6 +553,15 @@
 .mui-shim-autocomplete {
   position: relative;
   width: 100%;
+  box-sizing: border-box;
+
+  .mui-shim-form-control {
+    width: 100% !important;
+  }
+
+  .mui-shim-input-wrapper {
+    width: 100% !important;
+  }
 
   .mui-autocomplete-input {
     cursor: pointer;

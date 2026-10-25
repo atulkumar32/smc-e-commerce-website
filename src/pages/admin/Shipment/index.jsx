@@ -263,27 +263,17 @@ function ShipmentPage() {
 
       {/* ── Table + Pagination ── */}
       {shipments.length > 0 && (
-        <Paper elevation={0} sx={{
-          border: '1px solid', borderColor: 'divider',
-          borderRadius: '8px', overflow: 'hidden',
-        }}>
-          <TableComponent
-            columns={columns}
-            rows={shipments}
-            page={0}
-            rowsPerPage={rowsPerPage}
-            totalCount={shipments.length}
-            getRowId={(row) => row.id || row.tracking_id}
-            emptyMessage="No shipments found."
-          />
-          <AdminPagination
-            page={page}
-            totalRecords={totalRecords}
-            rowsPerPage={rowsPerPage}
-            onPageChange={(p) => setPage(p)}
-            onRowsPerPageChange={(n) => { setRowsPerPage(n); setPage(0); }}
-          />
-        </Paper>
+        <TableComponent
+          columns={columns}
+          rows={shipments}
+          page={page}
+          rowsPerPage={rowsPerPage}
+          totalCount={totalRecords}
+          getRowId={(row) => row.id || row.tracking_id}
+          onPageChange={(p) => setPage(p)}
+          onRowsPerPageChange={(n) => { setRowsPerPage(n); setPage(0); }}
+          emptyMessage="No shipments found."
+        />
       )}
 
       {/* ── View Modal ── */}

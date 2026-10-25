@@ -46,6 +46,11 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
 import CloseIcon from '@mui/icons-material/Close';
+import { Trash2, AlertTriangle, Package, Edit, Search } from 'lucide-react';
+
+// ── Common Components ─────────────────────────────────────────────────────────
+import CommonInput from '../../../components/CommonInput';
+import CommonDropdown from '../../../components/CommonDropdown';
 
 // ── Local Components & Helpers ────────────────────────────────────────────────
 import ModalComponent from '../../../components/ModalComponent';
@@ -131,13 +136,21 @@ function ProductFiltersBar({
   onStatusChange,
   selectedCategory,
   onCategoryChange,
-  categories,
+  categories = [],
   sortBy,
   onSortChange,
   statusCounts,
   onReset,
 }) {
   const hasActiveFilters = search || activeStatus !== 'all' || selectedCategory !== 'all' || sortBy !== 'newest';
+
+  // Format category options for CommonDropdown
+  const categoryOptions = useMemo(() => {
+    return [
+      { value: 'all', label: 'All Categories' },
+      ...(categories || []).map((c) => ({ value: c, label: c })),
+    ];
+  }, [categories]);
 
   return (
     <Paper
@@ -151,91 +164,72 @@ function ProductFiltersBar({
         boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)',
       }}
     >
-      {/* Top Controls Row */}
+      {/* Top Controls Row — All inputs and dropdowns share EXACT fixed width (240px) and height (40px) */}
       <Box
         sx={{
           display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
+          flexWrap: 'wrap',
           gap: 1.5,
-          alignItems: { xs: 'stretch', md: 'center' },
-          justifyContent: 'space-between',
+          alignItems: 'center',
           mb: 1.75,
+          position: 'relative',
+          zIndex: 60,
         }}
       >
-        {/* Search Input */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            bgcolor: '#f8fafc',
-            border: '1px solid #cbd5e1',
-            borderRadius: '9px',
-            px: 1.5,
-            py: 0.6,
-            flex: { xs: 1, md: '0 1 380px' },
-            transition: 'all 0.15s ease',
-            '&:focus-within': { borderColor: '#2563eb', bgcolor: '#ffffff', boxShadow: '0 0 0 3px rgba(37, 99, 235, 0.1)' },
-          }}
-        >
-          <SearchIcon sx={{ color: '#94a3b8', fontSize: 19, mr: 1 }} />
-          <InputBase
-            placeholder="Search by product name, ID, brand, category…"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            sx={{ fontSize: '0.84rem', width: '100%', color: '#0f172a' }}
-          />
-          {search && (
-            <IconButton size="small" onClick={() => onSearchChange('')} sx={{ p: 0.25 }}>
-              <ClearIcon sx={{ fontSize: 15 }} />
-            </IconButton>
-          )}
-        </Box>
+        {/* Search Input — Fixed 240px width & 40px height */}
+        <CommonInput
+          placeholder="Search by product name, ID, brand…"
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          onClear={() => onSearchChange('')}
+          icon={<Search size={16} />}
+          clearable
+          width={240}
+          height={40}
+        />
 
-        {/* Dropdowns Row (Upper Z-Index Level) */}
-        <Stack direction="row" spacing={1.25} sx={{ flexWrap: 'wrap', alignItems: 'center', position: 'relative', zIndex: 40 }}>
-          <FormControl size="small" sx={{ minWidth: 160, position: 'relative', zIndex: 42 }}>
-            <Select
-              value={selectedCategory}
-              onChange={(e) => onCategoryChange(e.target.value)}
-              displayEmpty
-              sx={{ fontSize: '0.84rem', borderRadius: '9px', bgcolor: '#ffffff', height: 38, borderColor: '#cbd5e1' }}
-            >
-              <MenuItem value="all">All Categories</MenuItem>
-              {categories.map((c) => (
-                <MenuItem key={c} value={c}>
-                  {c}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+        {/* Category Dropdown — Fixed 240px width & 40px height */}
+        <CommonDropdown
+          options={categoryOptions}
+          value={selectedCategory}
+          onChange={(e) => onCategoryChange(e?.target ? e.target.value : e)}
+          placeholder="All Categories"
+          width={240}
+          height={40}
+          searchable={categories && categories.length > 5}
+        />
 
-          <FormControl size="small" sx={{ minWidth: 170, position: 'relative', zIndex: 41 }}>
-            <Select
-              value={sortBy}
-              onChange={(e) => onSortChange(e.target.value)}
-              sx={{ fontSize: '0.84rem', borderRadius: '9px', bgcolor: '#ffffff', height: 38, borderColor: '#cbd5e1' }}
-            >
-              {SORT_OPTIONS.map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {o.label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+        {/* Sort By Dropdown — Fixed 240px width & 40px height */}
+        <CommonDropdown
+          options={SORT_OPTIONS}
+          value={sortBy}
+          onChange={(e) => onSortChange(e?.target ? e.target.value : e)}
+          placeholder="Sort by"
+          width={240}
+          height={40}
+        />
 
-          {hasActiveFilters && (
-            <Button
-              size="small"
-              variant="text"
-              color="inherit"
-              onClick={onReset}
-              startIcon={<CloseIcon sx={{ fontSize: 15 }} />}
-              sx={{ fontSize: '0.78rem', color: '#64748b', textTransform: 'none', height: 36, px: 1 }}
-            >
-              Reset Filters
-            </Button>
-          )}
-        </Stack>
+        {hasActiveFilters && (
+          <Button
+            size="small"
+            variant="text"
+            color="inherit"
+            onClick={onReset}
+            startIcon={<CloseIcon sx={{ fontSize: 15 }} />}
+            sx={{
+              fontSize: '0.78rem',
+              color: '#64748b',
+              textTransform: 'none',
+              height: 40,
+              px: 1.5,
+              border: '1px dashed #cbd5e1',
+              borderRadius: '9px',
+              '&:hover': { bgcolor: '#fef2f2', color: '#ef4444', borderColor: '#fca5a5' },
+            }}
+          >
+            Reset Filters
+          </Button>
+        )}
       </Box>
 
       {/* Segmented Status Tabs */}
@@ -794,17 +788,17 @@ function DR({ label, value, xs = 6 }) {
   );
 }
 
-// ── Full Product View Modal ───────────────────────────────────────────────────
-function ProductViewModal({ product: p, open, onClose }) {
+// ── Full Product View Modal (Luxury SaaS Redesign) ───────────────────────────
+function ProductViewModal({ product: p, open, onClose, onEdit }) {
   if (!p) return null;
 
   const features = parseJson(p.features);
-  const selColors = parseJson(p.selected_colors);
   const variants = Array.isArray(p.variants) ? p.variants : [];
   const mrp = getMRP(p);
   const selling = getBestPrice(p);
   const hasMrp = mrp && mrp !== selling;
   const isPublished = p.status === 'published';
+  const totalStock = getTotalStock(p);
 
   return (
     <Dialog
@@ -813,295 +807,377 @@ function ProductViewModal({ product: p, open, onClose }) {
       maxWidth="md"
       fullWidth
       scroll="paper"
-      PaperProps={{ sx: { borderRadius: '16px', maxHeight: '90vh' } }}
+      PaperProps={{
+        sx: {
+          borderRadius: '16px',
+          maxHeight: '92vh',
+          border: '1px solid #e2e8f0',
+          boxShadow: '0 25px 60px -12px rgba(15, 23, 42, 0.25)',
+        },
+      }}
     >
+      {/* Luxury Header */}
       <DialogTitle
         sx={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           borderBottom: '1px solid #e2e8f0',
-          bgcolor: '#f8fafc',
+          bgcolor: '#ffffff',
           px: 3,
           py: 2,
         }}
       >
-        <Box>
-          <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
-            {getDisplayName(p)}
-          </Typography>
-          <Typography variant="caption" sx={{ color: '#64748b', fontFamily: 'monospace' }}>
-            {getDisplayId(p)} · {getCategoryName(p)}
-          </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+          <Box
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: '10px',
+              bgcolor: '#eff6ff',
+              color: '#1565c0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Package size={22} />
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 800,
+                fontSize: '1.1rem',
+                color: '#0f172a',
+                lineHeight: 1.25,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {getDisplayName(p)}
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25 }}>
+              <span className="table-id-pill">#{getDisplayId(p)}</span>
+              <Typography variant="caption" sx={{ color: '#64748b' }}>
+                {getCategoryName(p)} {p.brand ? `• ${p.brand}` : ''}
+              </Typography>
+            </Box>
+          </Box>
         </Box>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Chip
-            label={isPublished ? 'Published' : 'Draft'}
+
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', flexShrink: 0 }}>
+          <span className={`table-status-pill ${isPublished ? 'is-active' : 'is-inactive'}`}>
+            <span className="status-dot" />
+            {isPublished ? 'Published' : 'Draft'}
+          </span>
+
+          <IconButton
             size="small"
-            color={isPublished ? 'success' : 'default'}
-            sx={{ fontWeight: 600 }}
-          />
-          <IconButton size="small" onClick={onClose}>
-            <CloseIcon sx={{ fontSize: 18 }} />
+            onClick={onClose}
+            sx={{
+              width: 32,
+              height: 32,
+              borderRadius: '8px',
+              bgcolor: '#f1f5f9',
+              color: '#64748b',
+              '&:hover': { bgcolor: '#e2e8f0', color: '#0f172a' },
+            }}
+          >
+            <CloseIcon sx={{ fontSize: 16 }} />
           </IconButton>
         </Stack>
       </DialogTitle>
 
-      <Box sx={{ overflowY: 'auto', px: 3, py: 2.5 }}>
+      {/* Body Content */}
+      <Box sx={{ overflowY: 'auto', px: 3, py: 2.5, bgcolor: '#fcfcfd' }}>
         {/* KPI Strip */}
         <Paper
           elevation={0}
           sx={{
-            bgcolor: '#f0f7ff',
-            border: '1px solid #dbeafe',
-            borderRadius: '10px',
+            bgcolor: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
             p: 2,
-            mb: 3,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 3,
-            alignItems: 'center',
+            mb: 2.5,
+            display: 'grid',
+            gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' },
+            gap: 2,
+            boxShadow: '0 1px 3px rgba(15,23,42,0.03)',
           }}
         >
           <Box>
-            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block', mb: 0.25 }}>
               Selling Price
             </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 800, color: '#1d4ed8' }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, color: '#1565c0', fontSize: '1.15rem' }}>
               {selling}
             </Typography>
           </Box>
-          {hasMrp && (
-            <Box>
-              <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
-                MRP
-              </Typography>
-              <Typography variant="body2" sx={{ textDecoration: 'line-through', color: '#94a3b8' }}>
-                {mrp}
-              </Typography>
-            </Box>
-          )}
+
           <Box>
-            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
-              Total Stock
+            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block', mb: 0.25 }}>
+              MRP
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
-              {getTotalStock(p)} units
+            <Typography
+              variant="body1"
+              sx={{
+                fontWeight: 600,
+                color: hasMrp ? '#94a3b8' : '#0f172a',
+                textDecoration: hasMrp ? 'line-through' : 'none',
+              }}
+            >
+              {mrp || selling}
             </Typography>
           </Box>
+
           <Box>
-            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block', mb: 0.25 }}>
+              Inventory Stock
+            </Typography>
+            <StockBadge count={totalStock} />
+          </Box>
+
+          <Box>
+            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block', mb: 0.25 }}>
               Variants Count
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
-              {variants.length}
+            <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a' }}>
+              {variants.length} {variants.length === 1 ? 'Variant' : 'Variants'}
             </Typography>
           </Box>
-          {p.brand && (
-            <Chip
-              label={p.brand}
-              size="small"
-              variant="outlined"
-              sx={{ fontWeight: 600, bgcolor: '#ffffff' }}
-            />
-          )}
-          {selColors?.map((c, i) => (
-            <Tooltip key={i} title={c.label || ''}>
-              <Box
-                sx={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: '50%',
-                  bgcolor: c.hex,
-                  border: '2px solid #fff',
-                  boxShadow: '0 0 0 1px #cbd5e1',
-                }}
-              />
-            </Tooltip>
-          ))}
         </Paper>
 
-        {/* Specifications */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1e293b', mb: 1.5 }}>
-          Specifications & Details
-        </Typography>
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          <DR label="Product ID" value={p.product_id} />
-          <DR label="Generic Name" value={p.generic_name} />
-          <DR label="Brand" value={p.brand} />
-          <DR label="Category" value={getCategoryName(p)} />
-          <DR label="Material" value={p.material} />
-          <DR label="Pattern" value={p.pattern} />
-          <DR label="Character" value={p.character_name} />
-          <DR label="Gender" value={p.gender} />
-          <DR label="Class Type" value={p.class_type} />
-          <DR label="Backpack Style" value={p.backpack_style} />
-          <DR label="Capacity" value={p.capacity} />
-          <DR label="Recommended Age" value={p.recommended_age} />
-          <DR label="Size" value={p.size} />
-          <DR label="Net Weight" value={p.net_weight} />
-          <DR label="Country of Origin" value={p.country_of_origin} />
-          <DR
-            label="Actual Cost Price"
-            value={p.actual_cost_price ? `₹${Number(p.actual_cost_price).toLocaleString('en-IN')}` : null}
-          />
-          <DR label="GST" value={p.gst ? `${p.gst}%` : null} />
-          <DR label="Created At" value={p.created_at} />
-        </Grid>
-
-        {/* Visibility Flags */}
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
-            Web Visibility
+        {/* Specifications Card */}
+        <Paper
+          elevation={0}
+          sx={{
+            bgcolor: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            p: 2.5,
+            mb: 2.5,
+            boxShadow: '0 1px 3px rgba(15,23,42,0.03)',
+          }}
+        >
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 2, fontSize: '0.9rem' }}>
+            Specifications & Details
           </Typography>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+          <Grid container spacing={2}>
+            <DR label="Product ID" value={p.product_id} />
+            <DR label="Generic Name" value={p.generic_name} />
+            <DR label="Brand" value={p.brand} />
+            <DR label="Category" value={getCategoryName(p)} />
+            <DR label="Material" value={p.material} />
+            <DR label="Pattern" value={p.pattern} />
+            <DR label="Character" value={p.character_name} />
+            <DR label="Gender" value={p.gender} />
+            <DR label="Class Type" value={p.class_type} />
+            <DR label="Backpack Style" value={p.backpack_style} />
+            <DR label="Capacity" value={p.capacity} />
+            <DR label="Recommended Age" value={p.recommended_age} />
+            <DR label="Size" value={p.size} />
+            <DR label="Net Weight" value={p.net_weight} />
+            <DR label="Country of Origin" value={p.country_of_origin} />
+            <DR
+              label="Actual Cost Price"
+              value={p.actual_cost_price ? `₹${Number(p.actual_cost_price).toLocaleString('en-IN')}` : null}
+            />
+            <DR label="GST" value={p.gst ? `${p.gst}%` : null} />
+            <DR label="Created At" value={p.created_at} />
+          </Grid>
+        </Paper>
+
+        {/* Visibility Flags Card */}
+        <Paper
+          elevation={0}
+          sx={{
+            bgcolor: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            p: 2.5,
+            mb: 2.5,
+            boxShadow: '0 1px 3px rgba(15,23,42,0.03)',
+          }}
+        >
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 1.5, fontSize: '0.9rem' }}>
+            Store Visibility Status
+          </Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {[
-              ['Live', flag(p.is_live)],
-              ['New Arrival', flag(p.is_new_arrival)],
-              ['Card Slider', flag(p.show_in_card_slider)],
+              ['Live in Store', flag(p.is_live)],
               ['Published', flag(p.is_published)],
               ['Visible on Website', flag(p.is_visible_on_website)],
+              ['New Arrival', flag(p.is_new_arrival)],
+              ['Card Slider Featured', flag(p.show_in_card_slider)],
               ['Homepage Banner', flag(p.homepage_banner_enabled)],
             ].map(([lbl, active]) => (
-              <Chip
+              <span
                 key={lbl}
-                label={lbl}
-                size="small"
-                color={active ? 'success' : 'default'}
-                variant={active ? 'filled' : 'outlined'}
-                sx={{ fontSize: '0.72rem', fontWeight: 600 }}
-              />
+                className={`table-status-pill ${active ? 'is-active' : 'is-inactive'}`}
+                style={{ padding: '5px 12px', fontSize: '0.76rem' }}
+              >
+                <span className="status-dot" />
+                {lbl}: {active ? 'Enabled' : 'Disabled'}
+              </span>
             ))}
           </Box>
-        </Box>
+        </Paper>
 
         {/* Descriptions */}
         {(p.short_description || p.full_description) && (
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
-              Description
+          <Paper
+            elevation={0}
+            sx={{
+              bgcolor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: '12px',
+              p: 2.5,
+              mb: 2.5,
+              boxShadow: '0 1px 3px rgba(15,23,42,0.03)',
+            }}
+          >
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 1.5, fontSize: '0.9rem' }}>
+              Description & Highlights
             </Typography>
             {p.short_description && (
-              <Typography variant="body2" sx={{ color: '#475569', mb: 1, fontWeight: 500 }}>
+              <Typography variant="body2" sx={{ color: '#475569', mb: 1.5, fontWeight: 500, lineHeight: 1.6 }}>
                 {p.short_description}
               </Typography>
             )}
             {p.full_description && p.full_description !== p.short_description && (
-              <Typography variant="body2" sx={{ color: '#1e293b', whiteSpace: 'pre-line' }}>
+              <Typography variant="body2" sx={{ color: '#1e293b', whiteSpace: 'pre-line', lineHeight: 1.6 }}>
                 {p.full_description}
               </Typography>
             )}
-          </Box>
-        )}
-
-        {/* Features */}
-        {features?.length > 0 && (
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
-              Features & Highlights
-            </Typography>
-            {features.map((f, i) => (
-              <Box key={i} sx={{ mb: 0.75 }}>
-                {f.title && (
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
-                    {f.title}
-                  </Typography>
-                )}
-                {f.description && (
-                  <Typography variant="caption" sx={{ color: '#64748b' }}>
-                    {f.description}
-                  </Typography>
-                )}
-                {typeof f === 'string' && (
-                  <Typography variant="body2" sx={{ color: '#334155' }}>
-                    • {f}
-                  </Typography>
-                )}
-              </Box>
-            ))}
-          </Box>
-        )}
-
-        {/* Variants List */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
-          Associated Variants ({variants.length})
-        </Typography>
-        {variants.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            No variants configured for this product.
-          </Typography>
-        ) : (
-          <Paper elevation={0} sx={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                  {['Variant ID', 'Color', 'Size', 'MRP', 'Selling', 'Stock', 'SKU', 'Status'].map((h) => (
-                    <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.72rem', color: '#475569', py: 1 }}>
-                      {h}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {variants.map((v) => (
-                  <TableRow key={v.variant_id || v.id} hover>
-                    <TableCell sx={{ fontSize: '0.72rem', fontFamily: 'monospace', fontWeight: 600 }}>
-                      {v.variant_id || v.id}
-                    </TableCell>
-                    <TableCell>
-                      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                        {v.color_hex && (
-                          <Box
-                            sx={{
-                              width: 12,
-                              height: 12,
-                              borderRadius: '50%',
-                              bgcolor: v.color_hex,
-                              border: '1px solid #cbd5e1',
-                            }}
-                          />
-                        )}
-                        <Typography sx={{ fontSize: '0.72rem' }}>{v.color_name || '—'}</Typography>
-                      </Stack>
-                    </TableCell>
-                    <TableCell sx={{ fontSize: '0.72rem' }}>{v.size || '—'}</TableCell>
-                    <TableCell sx={{ fontSize: '0.72rem', color: '#64748b' }}>
-                      {Number(v.mrp) > 0 ? `₹${Number(v.mrp).toLocaleString('en-IN')}` : '—'}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: '0.72rem', fontWeight: 700, color: '#2563eb' }}>
-                      ₹{Number(v.selling_price || 0).toLocaleString('en-IN')}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: '0.72rem', fontWeight: 600 }}>{v.stock ?? 0}</TableCell>
-                    <TableCell sx={{ fontSize: '0.71rem', fontFamily: 'monospace' }}>{v.sku || '—'}</TableCell>
-                    <TableCell>
-                      <Chip
-                        label={flag(v.status) || v.status === 'active' ? 'Active' : 'Inactive'}
-                        size="small"
-                        color={flag(v.status) || v.status === 'active' ? 'success' : 'default'}
-                        sx={{ fontSize: '0.62rem', height: 18 }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
           </Paper>
         )}
+
+        {/* Associated Variants Table */}
+        <Paper
+          elevation={0}
+          sx={{
+            bgcolor: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            overflow: 'hidden',
+            boxShadow: '0 1px 3px rgba(15,23,42,0.03)',
+          }}
+        >
+          <Box sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid #e2e8f0', bgcolor: '#f8fafc' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '0.88rem' }}>
+              Associated Variants ({variants.length})
+            </Typography>
+          </Box>
+          {variants.length === 0 ? (
+            <Box sx={{ py: 4, textAlign: 'center', color: '#64748b' }}>
+              <Typography variant="body2">No variants created for this master product.</Typography>
+            </Box>
+          ) : (
+            <TableContainer sx={{ maxHeight: 260 }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                    {['Variant ID', 'Color', 'Size', 'MRP', 'Selling', 'Stock', 'SKU', 'Status'].map((h) => (
+                      <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.72rem', color: '#475569', py: 1.25 }}>
+                        {h}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {variants.map((v) => (
+                    <TableRow key={v.variant_id || v.id} hover>
+                      <TableCell sx={{ fontSize: '0.72rem', fontFamily: 'monospace', fontWeight: 600 }}>
+                        <span className="table-id-pill">{v.variant_id || v.id}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                          {v.color_hex && (
+                            <Box
+                              sx={{
+                                width: 12,
+                                height: 12,
+                                borderRadius: '50%',
+                                bgcolor: v.color_hex,
+                                border: '1px solid #cbd5e1',
+                              }}
+                            />
+                          )}
+                          <Typography sx={{ fontSize: '0.74rem' }}>{v.color_name || '—'}</Typography>
+                        </Stack>
+                      </TableCell>
+                      <TableCell sx={{ fontSize: '0.74rem' }}>{v.size || '—'}</TableCell>
+                      <TableCell sx={{ fontSize: '0.74rem', color: '#64748b' }}>
+                        {Number(v.mrp) > 0 ? `₹${Number(v.mrp).toLocaleString('en-IN')}` : '—'}
+                      </TableCell>
+                      <TableCell sx={{ fontSize: '0.74rem', fontWeight: 700, color: '#1565c0' }}>
+                        ₹{Number(v.selling_price || 0).toLocaleString('en-IN')}
+                      </TableCell>
+                      <TableCell sx={{ fontSize: '0.74rem', fontWeight: 600 }}>{v.stock ?? 0}</TableCell>
+                      <TableCell sx={{ fontSize: '0.71rem', fontFamily: 'monospace' }}>{v.sku || '—'}</TableCell>
+                      <TableCell>
+                        <span
+                          className={`table-status-pill ${flag(v.status) || v.status === 'active' ? 'is-active' : 'is-inactive'}`}
+                        >
+                          <span className="status-dot" />
+                          {flag(v.status) || v.status === 'active' ? 'Active' : 'Inactive'}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Paper>
       </Box>
 
+      {/* Footer */}
       <Box
         sx={{
           px: 3,
-          py: 1.75,
+          py: 2,
           borderTop: '1px solid #e2e8f0',
           display: 'flex',
-          justifyContent: 'flex-end',
-          bgcolor: '#f8fafc',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          bgcolor: '#ffffff',
         }}
       >
-        <Button onClick={onClose} variant="outlined" sx={{ borderRadius: '8px' }}>
+        <Button
+          variant="outlined"
+          onClick={onClose}
+          sx={{
+            borderColor: '#cbd5e1',
+            color: '#475569',
+            borderRadius: '8px',
+            textTransform: 'none',
+            fontWeight: 600,
+          }}
+        >
           Close
         </Button>
+
+        {onEdit && (
+          <Button
+            variant="contained"
+            color="primary"
+            startIcon={<Edit size={15} />}
+            onClick={() => onEdit(p)}
+            sx={{
+              borderRadius: '8px',
+              textTransform: 'none',
+              fontWeight: 600,
+              bgcolor: '#1565c0',
+              boxShadow: '0 2px 8px rgba(21,101,192,0.3)',
+            }}
+          >
+            Edit Product
+          </Button>
+        )}
       </Box>
     </Dialog>
   );
@@ -1486,13 +1562,36 @@ function ProductsPage() {
           </Tooltip>
 
           <Button
+            variant="outlined"
+            onClick={() => navigate('/admin/add-variant')}
+            className="ap-page__variant-nav-btn"
+            startIcon={<AddIcon />}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: '0.84rem',
+              borderRadius: '8px',
+              borderColor: '#cbd5e1',
+              color: '#1e293b',
+              bgcolor: '#ffffff',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+              '&:hover': {
+                bgcolor: '#f8fafc',
+                borderColor: '#94a3b8',
+              },
+            }}
+          >
+            Add Variant
+          </Button>
+
+          <Button
             variant="contained"
             color="primary"
             startIcon={<AddIcon />}
             onClick={() => setEditModal({ open: true, product: null })}
             className="ap-page__add-btn"
           >
-            Add New Product
+            Add Master Product
           </Button>
         </Stack>
       </Box>
@@ -1679,6 +1778,10 @@ function ProductsPage() {
         product={viewModal.product}
         open={viewModal.open}
         onClose={() => setViewModal({ open: false, product: null })}
+        onEdit={(p) => {
+          setViewModal({ open: false, product: null });
+          setEditModal({ open: true, product: p });
+        }}
       />
 
       {/* ── Modal: Edit Variant ─────────────────────────────────────────────── */}
@@ -1698,75 +1801,257 @@ function ProductsPage() {
         </ModalComponent>
       )}
 
-      {/* ── Dialog: Delete Product Confirmation ─────────────────────────────── */}
+      {/* ── Dialog: Delete Product Confirmation (Luxury Danger Modal) ────────── */}
       <Dialog
         open={deleteDialog.open}
         onClose={() => !deleteDialog.isDeleting && setDeleteDialog({ open: false, product: null, isDeleting: false })}
-        PaperProps={{ sx: { borderRadius: '14px', p: 1 } }}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            border: '1px solid #fecaca',
+            boxShadow: '0 25px 60px -12px rgba(220, 38, 38, 0.2)',
+            maxWidth: 460,
+            p: 1.5,
+          },
+        }}
       >
-        <DialogTitle sx={{ fontWeight: 700, color: '#0f172a' }}>Delete Product</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ color: '#475569' }}>
-            Are you sure you want to delete &quot;{getDisplayName(deleteDialog.product || {})}&quot;?
-            This will permanently remove the product and its variants. This action cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ pb: 1.5, px: 2.5 }}>
-          <Button
-            onClick={() => setDeleteDialog({ open: false, product: null, isDeleting: false })}
-            disabled={deleteDialog.isDeleting}
-            sx={{ borderRadius: '6px' }}
+        <Box sx={{ p: 2 }}>
+          {/* Danger Icon Badge */}
+          <Box
+            sx={{
+              width: 50,
+              height: 50,
+              borderRadius: '14px',
+              bgcolor: '#fee2e2',
+              color: '#dc2626',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              mb: 2,
+            }}
           >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={handleConfirmDelete}
-            disabled={deleteDialog.isDeleting}
-            startIcon={deleteDialog.isDeleting ? <CircularProgress size={16} color="inherit" /> : null}
-            sx={{ borderRadius: '6px', fontWeight: 600 }}
-          >
-            {deleteDialog.isDeleting ? 'Deleting…' : 'Delete Product'}
-          </Button>
-        </DialogActions>
+            <Trash2 size={24} />
+          </Box>
+
+          <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.75, fontSize: '1.15rem' }}>
+            Delete Master Product
+          </Typography>
+
+          <Typography variant="body2" sx={{ color: '#475569', mb: 2, lineHeight: 1.55 }}>
+            Are you sure you want to delete this product? This will permanently remove the master product record and all associated variants from your store.
+          </Typography>
+
+          {/* Product Preview Card */}
+          {deleteDialog.product && (
+            <Paper
+              elevation={0}
+              sx={{
+                bgcolor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                p: 2,
+                mb: 2,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '8px',
+                  bgcolor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#1565c0',
+                  flexShrink: 0,
+                }}
+              >
+                <Package size={20} />
+              </Box>
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {getDisplayName(deleteDialog.product)}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25 }}>
+                  <span className="table-id-pill">#{getDisplayId(deleteDialog.product)}</span>
+                  <Typography variant="caption" sx={{ color: '#64748b' }}>
+                    {getCategoryName(deleteDialog.product)}
+                  </Typography>
+                </Box>
+              </Box>
+            </Paper>
+          )}
+
+          <Typography variant="caption" sx={{ color: '#dc2626', display: 'block', mb: 2.5, fontWeight: 600 }}>
+            ⚠️ This action is permanent and cannot be reversed.
+          </Typography>
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
+            <Button
+              onClick={() => setDeleteDialog({ open: false, product: null, isDeleting: false })}
+              disabled={deleteDialog.isDeleting}
+              variant="outlined"
+              sx={{
+                borderRadius: '8px',
+                color: '#475569',
+                borderColor: '#cbd5e1',
+                fontWeight: 600,
+                textTransform: 'none',
+                px: 2,
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleConfirmDelete}
+              disabled={deleteDialog.isDeleting}
+              startIcon={deleteDialog.isDeleting ? <CircularProgress size={16} color="inherit" /> : <Trash2 size={15} />}
+              sx={{
+                borderRadius: '8px',
+                fontWeight: 600,
+                textTransform: 'none',
+                bgcolor: '#dc2626',
+                boxShadow: '0 4px 14px rgba(220, 38, 38, 0.35)',
+                px: 2.5,
+                '&:hover': { bgcolor: '#b91c1c' },
+              }}
+            >
+              {deleteDialog.isDeleting ? 'Deleting…' : 'Delete Product'}
+            </Button>
+          </Box>
+        </Box>
       </Dialog>
 
-      {/* ── Dialog: Delete Variant Confirmation ─────────────────────────────── */}
+      {/* ── Dialog: Delete Variant Confirmation (Luxury Danger Modal) ────────── */}
       <Dialog
         open={deleteVariantDialog.open}
         onClose={() =>
           !deleteVariantDialog.isDeleting &&
           setDeleteVariantDialog({ open: false, variant: null, isDeleting: false })
         }
-        PaperProps={{ sx: { borderRadius: '14px', p: 1 } }}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            border: '1px solid #fecaca',
+            boxShadow: '0 25px 60px -12px rgba(220, 38, 38, 0.2)',
+            maxWidth: 440,
+            p: 1.5,
+          },
+        }}
       >
-        <DialogTitle sx={{ fontWeight: 700, color: '#0f172a' }}>Delete Variant</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ color: '#475569' }}>
-            Delete variant &quot;{deleteVariantDialog.variant?.variant_id || deleteVariantDialog.variant?.id || ''}&quot;?
-            This cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ pb: 1.5, px: 2.5 }}>
-          <Button
-            onClick={() => setDeleteVariantDialog({ open: false, variant: null, isDeleting: false })}
-            disabled={deleteVariantDialog.isDeleting}
-            sx={{ borderRadius: '6px' }}
+        <Box sx={{ p: 2 }}>
+          <Box
+            sx={{
+              width: 50,
+              height: 50,
+              borderRadius: '14px',
+              bgcolor: '#fee2e2',
+              color: '#dc2626',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              mb: 2,
+            }}
           >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={handleConfirmDeleteVariant}
-            disabled={deleteVariantDialog.isDeleting}
-            startIcon={deleteVariantDialog.isDeleting ? <CircularProgress size={16} color="inherit" /> : null}
-            sx={{ borderRadius: '6px', fontWeight: 600 }}
-          >
-            {deleteVariantDialog.isDeleting ? 'Deleting…' : 'Delete Variant'}
-          </Button>
-        </DialogActions>
+            <Trash2 size={24} />
+          </Box>
+
+          <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.75, fontSize: '1.15rem' }}>
+            Delete Product Variant
+          </Typography>
+
+          <Typography variant="body2" sx={{ color: '#475569', mb: 2, lineHeight: 1.55 }}>
+            Are you sure you want to delete this variant? The variant stock, SKU, and color variation will be removed.
+          </Typography>
+
+          {/* Variant Preview */}
+          {deleteVariantDialog.variant && (
+            <Paper
+              elevation={0}
+              sx={{
+                bgcolor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                p: 2,
+                mb: 2,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+              }}
+            >
+              {deleteVariantDialog.variant.color_hex && (
+                <Box
+                  sx={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: '50%',
+                    bgcolor: deleteVariantDialog.variant.color_hex,
+                    border: '2px solid #ffffff',
+                    boxShadow: '0 0 0 1px #cbd5e1',
+                    flexShrink: 0,
+                  }}
+                />
+              )}
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                  {deleteVariantDialog.variant.color_name || 'Variant'} {deleteVariantDialog.variant.size ? `• ${deleteVariantDialog.variant.size}` : ''}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25 }}>
+                  <span className="table-id-pill">#{deleteVariantDialog.variant.variant_id || deleteVariantDialog.variant.id}</span>
+                  <Typography variant="caption" sx={{ color: '#64748b' }}>
+                    Stock: {deleteVariantDialog.variant.stock ?? 0} units
+                  </Typography>
+                </Box>
+              </Box>
+            </Paper>
+          )}
+
+          <Typography variant="caption" sx={{ color: '#dc2626', display: 'block', mb: 2.5, fontWeight: 600 }}>
+            ⚠️ This action cannot be undone.
+          </Typography>
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
+            <Button
+              onClick={() => setDeleteVariantDialog({ open: false, variant: null, isDeleting: false })}
+              disabled={deleteVariantDialog.isDeleting}
+              variant="outlined"
+              sx={{
+                borderRadius: '8px',
+                color: '#475569',
+                borderColor: '#cbd5e1',
+                fontWeight: 600,
+                textTransform: 'none',
+                px: 2,
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleConfirmDeleteVariant}
+              disabled={deleteVariantDialog.isDeleting}
+              startIcon={deleteVariantDialog.isDeleting ? <CircularProgress size={16} color="inherit" /> : <Trash2 size={15} />}
+              sx={{
+                borderRadius: '8px',
+                fontWeight: 600,
+                textTransform: 'none',
+                bgcolor: '#dc2626',
+                boxShadow: '0 4px 14px rgba(220, 38, 38, 0.35)',
+                px: 2.5,
+                '&:hover': { bgcolor: '#b91c1c' },
+              }}
+            >
+              {deleteVariantDialog.isDeleting ? 'Deleting…' : 'Delete Variant'}
+            </Button>
+          </Box>
+        </Box>
       </Dialog>
 
       {/* ── Feedback Snackbar ───────────────────────────────────────────────── */}

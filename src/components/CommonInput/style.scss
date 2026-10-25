@@ -1,0 +1,146 @@
+// =============================================================================
+// COMMON INPUT — STANDARDIZED HEIGHT & LUXURY DESIGN
+// =============================================================================
+
+$input-height: 40px;
+$border-color: #cbd5e1;
+$border-focus: #2563eb;
+$border-radius: 9px;
+
+.common-input-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 5px;
+  font-family: inherit;
+  box-sizing: border-box;
+
+  &--full {
+    width: 100%;
+  }
+
+  .common-input-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    letter-spacing: 0.01em;
+  }
+
+  .common-input-container {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 100%;
+    height: $input-height;
+    background-color: #ffffff;
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    padding: 0 12px;
+    box-sizing: border-box;
+    transition: all 0.16s ease;
+
+    &:hover:not(.is-disabled) {
+      border-color: #94a3b8;
+    }
+
+    &.is-focused {
+      border-color: $border-focus;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      background-color: #ffffff;
+    }
+
+    &.is-disabled {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    &.is-error {
+      border-color: #ef4444;
+
+      &.is-focused {
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+      }
+    }
+
+    .common-input-icon-left {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 9px;
+      color: #94a3b8;
+      flex-shrink: 0;
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    .common-input-field {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: #0f172a;
+      box-sizing: border-box;
+      padding: 0;
+
+      &::placeholder {
+        color: #94a3b8;
+        font-weight: 400;
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+        color: #94a3b8;
+      }
+    }
+
+    .common-input-clear {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      padding: 3px;
+      color: #94a3b8;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: all 0.15s ease;
+      margin-left: 6px;
+
+      &:hover {
+        background-color: #f1f5f9;
+        color: #0f172a;
+      }
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+    }
+
+    .common-input-icon-right {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 8px;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+  }
+
+  .common-input-error {
+    font-size: 0.72rem;
+    color: #ef4444;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+}

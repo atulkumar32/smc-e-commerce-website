@@ -12,7 +12,7 @@
  */
 
 import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Box,
   Typography,
@@ -45,7 +45,11 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
+import { Search } from 'lucide-react';
 import { toast } from 'react-toastify';
+
+import CommonInput from '../../../../../components/CommonInput';
+import CommonDropdown from '../../../../../components/CommonDropdown';
 
 import { useAllVariants, useDeleteVariant } from './AddVarientData';
 import AddNewVariant from '../AddNewVarient/index.jsx';
@@ -533,6 +537,20 @@ function VariantsTable({
   const from = filtered.length === 0 ? 0 : (page - 1) * ROWS_PER_PAGE + 1;
   const to = Math.min(page * ROWS_PER_PAGE, filtered.length);
 
+  const productFilterOptions = useMemo(() => {
+    return [
+      { value: 'all', label: `All Products (${variants.length})` },
+      ...(products || []).map((p) => {
+        const pid = p.product_id || p.id;
+        const name = p.product_name || p.name || pid;
+        return {
+          value: pid,
+          label: `${pid} — ${name.length > 25 ? name.slice(0, 25) + '…' : name}`,
+        };
+      }),
+    ];
+  }, [products, variants.length]);
+
   return (
     <Paper
       elevation={0}
@@ -570,52 +588,43 @@ function VariantsTable({
         </Box>
 
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* Filter by Product */}
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <Select
-              value={productFilter}
-              onChange={(e) => onProductFilterChange(e.target.value)}
-              displayEmpty
-              sx={{
-                borderRadius: '8px',
-                fontSize: '0.82rem',
-                bgcolor: '#fff',
-                height: 36,
-              }}
-            >
-              <MenuItem value="all">All Products ({variants.length})</MenuItem>
-              {products.map((p) => {
-                const pid = p.product_id || p.id;
-                const name = p.product_name || p.name || pid;
-                return (
-                  <MenuItem key={pid} value={pid}>
-                    {pid} — {name.length > 25 ? name.slice(0, 25) + '…' : name}
-                  </MenuItem>
-                );
-              })}
-            </Select>
-          </FormControl>
+          {/* Filter by Product — Standard 240px width & 40px height */}
+          <CommonDropdown
+            options={productFilterOptions}
+            value={productFilter}
+            onChange={(e) => onProductFilterChange(e?.target ? e.target.value : e)}
+            width={240}
+            height={40}
+            placeholder="All Products"
+            searchable={products && products.length > 5}
+          />
 
-          {/* Search Field */}
-          <TextField
-            size="small"
+          {/* Search Field — Standard 240px width & 40px height */}
+          <CommonInput
             placeholder="Search variant, product, colour…"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            sx={{ width: 250 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" sx={{ color: '#9ca3af' }} />
-                </InputAdornment>
-              ),
-              sx: { borderRadius: '8px', fontSize: '0.83rem', height: 36, bgcolor: '#fff' },
-            }}
+            onClear={() => onSearchChange('')}
+            clearable
+            width={240}
+            height={40}
+            icon={<Search size={16} />}
           />
 
           <Tooltip title="Refresh Variants">
             <span>
-              <IconButton size="small" onClick={onRefresh} disabled={loading} sx={{ bgcolor: '#fff', border: '1px solid #cbd5e1' }}>
+              <IconButton
+                size="small"
+                onClick={onRefresh}
+                disabled={loading}
+                sx={{
+                  bgcolor: '#fff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '9px',
+                  width: 40,
+                  height: 40,
+                }}
+              >
                 <RefreshIcon fontSize="small" />
               </IconButton>
             </span>
@@ -914,6 +923,7 @@ function VariantsTable({
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function AddVarientsPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const defaultPid = searchParams.get('product_id') ?? '';
 
@@ -967,22 +977,41 @@ export default function AddVarientsPage() {
           </Typography>
         </Box>
 
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => setModalOpen(true)}
-          sx={{
-            bgcolor: '#1565c0',
-            '&:hover': { bgcolor: '#0d47a1' },
-            borderRadius: '8px',
-            fontWeight: 700,
-            textTransform: 'none',
-            px: 2.5,
-            boxShadow: '0 4px 12px rgba(21, 101, 192, 0.25)',
-          }}
-        >
-          Add New Variant
-        </Button>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <Button
+            variant="outlined"
+            onClick={() => navigate('/admin/products')}
+            sx={{
+              borderColor: '#cbd5e1',
+              color: '#334155',
+              bgcolor: '#ffffff',
+              borderRadius: '8px',
+              fontWeight: 600,
+              textTransform: 'none',
+              px: 2,
+              '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+            }}
+          >
+            Master Products
+          </Button>
+
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setModalOpen(true)}
+            sx={{
+              bgcolor: '#1565c0',
+              '&:hover': { bgcolor: '#0d47a1' },
+              borderRadius: '8px',
+              fontWeight: 700,
+              textTransform: 'none',
+              px: 2.5,
+              boxShadow: '0 4px 12px rgba(21, 101, 192, 0.25)',
+            }}
+          >
+            Add New Variant
+          </Button>
+        </Stack>
       </Box>
 
       {/* ── Summary KPI Stats Bar ── */}

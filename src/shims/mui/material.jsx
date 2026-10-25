@@ -18,9 +18,9 @@ export function sxToStyle(sx) {
     } else if (k === 'lineHeight') {
       res.lineHeight = v;
     } else if (k === 'color') {
-      res.color = v;
+      res.color = v === 'text.secondary' ? '#64748b' : (v === 'text.disabled' ? '#94a3b8' : v);
     } else if (k === 'bgcolor' || k === 'backgroundColor') {
-      res.backgroundColor = v;
+      res.backgroundColor = v === 'background.paper' ? '#ffffff' : (v === 'grey.50' ? '#f8fafc' : v);
     } else if (k === 'width') {
       res.width = typeof v === 'number' ? `${v}px` : v;
     } else if (k === 'height') {
@@ -82,9 +82,9 @@ export function sxToStyle(sx) {
     } else if (k === 'borderRadius') {
       res.borderRadius = typeof v === 'number' ? `${v}px` : v;
     } else if (k === 'border') {
-      res.border = v;
+      res.border = (v === '1px solid' || v === 1) ? '1px solid #e2e8f0' : v;
     } else if (k === 'borderColor') {
-      res.borderColor = v;
+      res.borderColor = v === 'divider' ? '#e2e8f0' : v;
     } else if (k === 'textAlign') {
       res.textAlign = v;
     } else if (k === 'cursor') {
@@ -1185,8 +1185,13 @@ export const TableBody = ({ children, className = '', style = {}, sx, ...props }
 );
 
 // 38. TableRow
-export const TableRow = ({ children, onClick, className = '', style = {}, sx, ...props }) => (
-  <tr className={`mui-shim-table-row ${className}`} onClick={onClick} style={{ ...sxToStyle(sx), ...style }} {...props}>
+export const TableRow = ({ children, onClick, hover, selected, className = '', style = {}, sx, ...props }) => (
+  <tr
+    className={`mui-shim-table-row ${hover ? 'hover' : ''} ${selected ? 'selected' : ''} ${className}`}
+    onClick={onClick}
+    style={{ ...sxToStyle(sx), ...style }}
+    {...props}
+  >
     {children}
   </tr>
 );
