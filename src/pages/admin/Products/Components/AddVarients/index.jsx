@@ -1,79 +1,42 @@
-/**
- * AddVarients/index.jsx
- *
- * Standalone "Variants" admin page.
- *
- * Layout:
- *   ┌─ Page header  (title + "Add New Variant" button) ───┐
- *   │  Product Filter + Search bar + refresh              │
- *   │  All-variants table (flattened from GetProducts)    │
- *   │  Add-Variant modal (product dropdown + form)        │
- *   └─────────────────────────────────────────────────────┘
- */
-
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
-  Box,
-  Typography,
-  Paper,
-  Stack,
-  Chip,
-  Button,
-  IconButton,
-  Tooltip,
-  CircularProgress,
-  Alert,
-  TextField,
-  InputAdornment,
   Dialog,
   Autocomplete,
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableBody,
+  TextField,
   Pagination,
-  FormControl,
-  Select,
-  MenuItem,
+  Tooltip,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import RefreshIcon from '@mui/icons-material/Refresh';
-import SearchIcon from '@mui/icons-material/Search';
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
-import CloseIcon from '@mui/icons-material/Close';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
-import { Search } from 'lucide-react';
+import {
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Copy,
+  Check,
+  Package,
+  Layers,
+  Boxes,
+  CheckCircle2,
+  AlertTriangle,
+  X,
+  Sparkles,
+  ArrowLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import CommonInput from '../../../../../components/CommonInput';
 import CommonDropdown from '../../../../../components/CommonDropdown';
-
 import { useAllVariants, useDeleteVariant } from './AddVarientData';
 import AddNewVariant from '../AddNewVarient/index.jsx';
 
 import './index.scss';
 
-// ── Colour dot ────────────────────────────────────────────────────────────────
-const Dot = ({ hex }) => (
-  <span
-    style={{
-      display: 'inline-block',
-      width: 14,
-      height: 14,
-      borderRadius: '50%',
-      background: hex || '#ccc',
-      border: '1px solid rgba(0,0,0,0.14)',
-      flexShrink: 0,
-    }}
-  />
-);
-
 // ── Click to copy pill ────────────────────────────────────────────────────────
 function CopyPill({ text, label = 'Copy' }) {
   const [copied, setCopied] = useState(false);
+
   const handleCopy = (e) => {
     e.stopPropagation();
     if (!text || text === '—') return;
@@ -81,25 +44,15 @@ function CopyPill({ text, label = 'Copy' }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
+
   return (
-    <Tooltip title={copied ? 'Copied!' : `${label}: ${text}`} arrow>
+    <Tooltip title={copied ? 'Copied to clipboard!' : `${label}: ${text}`} arrow>
       <span
         onClick={handleCopy}
-        style={{
-          cursor: 'pointer',
-          fontFamily: 'monospace',
-          fontSize: '0.75rem',
-          fontWeight: 600,
-          background: copied ? '#ecfdf5' : '#f1f5f9',
-          color: copied ? '#059669' : '#334155',
-          padding: '2px 6px',
-          borderRadius: '4px',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '4px',
-        }}
+        className={`copy-pill ${copied ? 'copy-pill--copied' : ''}`}
       >
-        {text}
+        {copied ? <Check size={11} /> : <Copy size={11} />}
+        <span>{text}</span>
       </span>
     </Tooltip>
   );
@@ -118,7 +71,6 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
     );
   });
 
-  // When products finish loading, auto-select matching defaultProductId if not yet set
   useEffect(() => {
     if (defaultProductId && products.length > 0 && !selectedProduct) {
       const match = products.find(
@@ -136,7 +88,7 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
   };
 
   const handleSuccess = () => {
-    toast.success('✅ Variants saved successfully!', { autoClose: 3000 });
+    toast.success('✅ Variant(s) saved successfully!', { autoClose: 3000 });
     handleClose();
     onSaved();
   };
@@ -152,96 +104,47 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
       PaperProps={{
         sx: {
           borderRadius: '16px',
-          maxHeight: '95vh',
+          maxHeight: '94vh',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
+          boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.35)',
         },
       }}
     >
-      {/* ── Sticky header ── */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: 3.5,
-          py: 2.25,
-          borderBottom: '1px solid #e4e7ec',
-          bgcolor: '#ffffff',
-          flexShrink: 0,
-          background: 'linear-gradient(135deg, #1e293b 0%, #1565c0 100%)',
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box
-            sx={{
-              width: 38,
-              height: 38,
-              borderRadius: '10px',
-              bgcolor: 'rgba(255,255,255,0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <AddIcon sx={{ color: '#fff', fontSize: 20 }} />
-          </Box>
-          <Box>
-            <Typography variant="h6" fontWeight={700} color="#fff" fontSize="1.05rem">
-              Add New Product Variant
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.75)' }}>
-              Select product → configure color, size, pricing, inventory &amp; images
-            </Typography>
-          </Box>
-        </Box>
-        <IconButton
-          size="small"
-          onClick={handleClose}
-          sx={{
-            color: 'rgba(255,255,255,0.85)',
-            bgcolor: 'rgba(255,255,255,0.1)',
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.2)', color: '#fff' },
-          }}
-        >
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </Box>
+      <div className="av-modal-dialog">
+        {/* Sticky Luxury Header */}
+        <div className="av-modal-header">
+          <div className="header-content">
+            <div className="header-icon-badge">
+              <Sparkles />
+            </div>
+            <div className="header-titles">
+              <h3 className="modal-title">Configure Product Variants</h3>
+              <p className="modal-subtitle">
+                Select master product → configure colors, pricing, sizes, inventory &amp; photo gallery
+              </p>
+            </div>
+          </div>
 
-      {/* ── Product selector strip ── */}
-      <Box
-        sx={{
-          px: 3.5,
-          py: 2,
-          borderBottom: '1px solid #e4e7ec',
-          bgcolor: '#f8faff',
-          flexShrink: 0,
-        }}
-      >
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          alignItems={{ sm: 'center' }}
-          spacing={2}
-        >
-          <Box sx={{ flexShrink: 0 }}>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="#374151"
-              sx={{
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                fontSize: '0.72rem',
-                display: 'block',
-                mb: 0.5,
-              }}
-            >
-              Select Product <span style={{ color: '#dc2626' }}>*</span>
-            </Typography>
-          </Box>
-          <Box sx={{ flex: 1 }}>
+          <button
+            type="button"
+            className="btn-close-modal"
+            onClick={handleClose}
+            title="Close dialog"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Product Selector Strip */}
+        <div className="av-modal-product-strip">
+          <div className="strip-label-wrap">
+            <span className="strip-badge">Target Product</span>
+            <span className="strip-title">Select Master Product:</span>
+          </div>
+
+          <div style={{ flex: 1, maxWidth: 420, minWidth: 260 }}>
             <Autocomplete
               size="small"
               options={products}
@@ -261,233 +164,88 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
                     (o.product_id || '').toLowerCase().includes(q)
                 );
               }}
-              renderOption={(props, option) => {
-                const { key, ...rest } = props;
-                return (
-                  <Box component="li" key={key} {...rest} sx={{ py: 1 }}>
-                    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                      <Box
-                        sx={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          bgcolor: '#1565c0',
-                          flexShrink: 0,
-                        }}
-                      />
-                      <Box>
-                        <Typography variant="body2" fontWeight={600} lineHeight={1.3}>
-                          {option.product_name || option.name}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ fontFamily: 'monospace', fontSize: '0.7rem' }}
-                        >
-                          {option.product_id || option.id}
-                          {option.category_name ? ` · ${option.category_name}` : ''}
-                        </Typography>
-                      </Box>
-                    </Stack>
-                  </Box>
-                );
-              }}
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  placeholder="Search products by name or code…"
+                  placeholder="Search products by code or title…"
                   sx={{
-                    minWidth: 320,
                     '& .MuiInputBase-root': {
+                      height: 40,
                       borderRadius: '8px',
                       bgcolor: '#fff',
-                      fontSize: '0.85rem',
+                      fontSize: '0.84rem',
                     },
                   }}
                 />
               )}
             />
-          </Box>
+          </div>
 
-          {/* Selected product pill */}
           {selectedProduct && (
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                px: 1.5,
-                py: 0.75,
-                bgcolor: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                borderRadius: '8px',
-                flexShrink: 0,
-              }}
-            >
-              <Box
-                sx={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  bgcolor: '#16a34a',
-                  flexShrink: 0,
-                }}
-              />
-              <Typography variant="caption" fontWeight={700} color="#1e40af">
-                {targetPid}
-              </Typography>
-              {selectedProduct.category_name && (
-                <Typography variant="caption" color="#6b7280">
-                  · {selectedProduct.category_name}
-                </Typography>
-              )}
-            </Box>
+            <div className="selected-product-card">
+              <span className="prod-dot" />
+              <span className="prod-name">
+                {selectedProduct.product_name || selectedProduct.name}
+              </span>
+              <span className="prod-id">{targetPid}</span>
+            </div>
           )}
-        </Stack>
-      </Box>
+        </div>
 
-      {/* ── Scrollable body ── */}
-      <Box sx={{ flex: 1, overflowY: 'auto', px: 3.5, py: 3, bgcolor: '#f9fafb' }}>
-        {selectedProduct ? (
-          <Box
-            sx={{
-              bgcolor: '#fff',
-              border: '1px solid #e4e7ec',
-              borderRadius: '12px',
-              overflow: 'hidden',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-            }}
-          >
-            {/* Section label */}
-            <Box
-              sx={{
-                px: 3,
-                py: 1.5,
-                borderBottom: '1px solid #f3f4f6',
-                bgcolor: '#f8faff',
+        {/* Modal Scrollable Body */}
+        <div className="av-modal-body">
+          {selectedProduct ? (
+            <AddNewVariant
+              productId={targetPid}
+              onSuccess={handleSuccess}
+              onCancel={handleClose}
+            />
+          ) : (
+            <div
+              style={{
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
-                gap: 1,
+                justifyContent: 'center',
+                padding: '60px 20px',
+                textAlign: 'center',
+                background: '#ffffff',
+                border: '2px dashed #cbd5e1',
+                borderRadius: '12px',
+                gap: '12px',
               }}
             >
-              <Box
-                sx={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: '50%',
-                  bgcolor: '#1565c0',
-                  color: '#fff',
+              <div
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: '12px',
+                  background: '#eff6ff',
+                  color: '#2563eb',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  flexShrink: 0,
                 }}
               >
-                ✓
-              </Box>
-              <Typography
-                variant="caption"
-                fontWeight={700}
-                color="#374151"
-                sx={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.72rem' }}
-              >
-                Configuring Variants for{' '}
-                <Typography
-                  component="span"
-                  variant="caption"
-                  fontWeight={700}
-                  color="#1565c0"
-                  sx={{ fontSize: 'inherit' }}
-                >
-                  {selectedProduct.product_name || selectedProduct.name} ({targetPid})
-                </Typography>
-              </Typography>
-            </Box>
-
-            <Box sx={{ p: 3 }}>
-              <AddNewVariant productId={targetPid} onSuccess={handleSuccess} onCancel={handleClose} />
-            </Box>
-          </Box>
-        ) : (
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              py: 8,
-              gap: 1.5,
-              border: '2px dashed #e5e7eb',
-              borderRadius: '14px',
-              bgcolor: '#fff',
-              textAlign: 'center',
-            }}
-          >
-            <Box
-              sx={{
-                width: 56,
-                height: 56,
-                borderRadius: '50%',
-                bgcolor: '#eff6ff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <AddIcon sx={{ color: '#1565c0', fontSize: 26 }} />
-            </Box>
-            <Box>
-              <Typography variant="subtitle2" fontWeight={700} color="#374151">
-                No product selected
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Search and select a product above to start configuring variants
-              </Typography>
-            </Box>
-          </Box>
-        )}
-      </Box>
-
-      {/* ── Sticky footer ── */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          gap: 1.5,
-          px: 3.5,
-          py: 2,
-          borderTop: '1px solid #e4e7ec',
-          bgcolor: '#fafafa',
-          flexShrink: 0,
-        }}
-      >
-        <Button
-          onClick={handleClose}
-          variant="outlined"
-          size="small"
-          sx={{
-            borderColor: '#d0d5dd',
-            color: '#344054',
-            borderRadius: '8px',
-            fontWeight: 600,
-            textTransform: 'none',
-            px: 2.5,
-            '&:hover': { borderColor: '#9ca3af', bgcolor: '#f9fafb' },
-          }}
-        >
-          Close
-        </Button>
-      </Box>
+                <Package size={26} />
+              </div>
+              <h4 style={{ margin: 0, fontSize: '1rem', color: '#1e293b' }}>
+                No Product Selected
+              </h4>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748b', maxWidth: 380 }}>
+                Please search and select a master product in the bar above to start configuring color variants and pricing.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
     </Dialog>
   );
 }
 
 const ROWS_PER_PAGE = 10;
 
-// ── Variants table ────────────────────────────────────────────────────────────
+// ── Variants Table Component ─────────────────────────────────────────────────
 function VariantsTable({
   variants,
   products,
@@ -527,7 +285,6 @@ function VariantsTable({
     );
   }, [variants, search, productFilter]);
 
-  // Reset to page 1 when search or filter changes
   useEffect(() => {
     setPage(1);
   }, [search, productFilter]);
@@ -552,47 +309,24 @@ function VariantsTable({
   }, [products, variants.length]);
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        border: '1px solid #e4e7ec',
-        borderRadius: '12px',
-        overflow: 'hidden',
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
-      }}
-    >
-      {/* Table toolbar */}
-      <Box
-        sx={{
-          px: 2.5,
-          py: 1.75,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 1.5,
-          borderBottom: '1px solid #e4e7ec',
-          bgcolor: '#fafafa',
-        }}
-      >
-        <Box>
-          <Typography variant="subtitle2" fontWeight={700} color="#101828">
-            Product Variants Catalog
-            {!loading && (
-              <Typography component="span" variant="caption" color="text.secondary" ml={1}>
-                ({filtered.length}
-                {filtered.length !== variants.length ? ` of ${variants.length}` : ''})
-              </Typography>
-            )}
-          </Typography>
-        </Box>
+    <div className="av__table-card">
+      {/* Table Toolbar */}
+      <div className="av__toolbar">
+        <div className="toolbar-title-wrap">
+          <h3 className="toolbar-title">Product Variants Catalog</h3>
+          {!loading && (
+            <span className="toolbar-badge">
+              {filtered.length} {filtered.length === 1 ? 'variant' : 'variants'}
+            </span>
+          )}
+        </div>
 
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="toolbar-filters">
           {/* Filter by Product — Standard 240px width & 40px height */}
           <CommonDropdown
             options={productFilterOptions}
             value={productFilter}
-            onChange={(e) => onProductFilterChange(e?.target ? e.target.value : e)}
+            onChange={(val) => onProductFilterChange(val)}
             width={240}
             height={40}
             placeholder="All Products"
@@ -601,7 +335,7 @@ function VariantsTable({
 
           {/* Search Field — Standard 240px width & 40px height */}
           <CommonInput
-            placeholder="Search variant, product, colour…"
+            placeholder="Search variant, product, color…"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             onClear={() => onSearchChange('')}
@@ -611,98 +345,139 @@ function VariantsTable({
             icon={<Search size={16} />}
           />
 
-          <Tooltip title="Refresh Variants">
-            <span>
-              <IconButton
-                size="small"
-                onClick={onRefresh}
-                disabled={loading}
-                sx={{
-                  bgcolor: '#fff',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '9px',
-                  width: 40,
-                  height: 40,
-                }}
-              >
-                <RefreshIcon fontSize="small" />
-              </IconButton>
-            </span>
+          {/* Refresh Button */}
+          <Tooltip title="Refresh variants catalog" arrow>
+            <button
+              type="button"
+              className={`btn-refresh ${loading ? 'is-spinning' : ''}`}
+              onClick={onRefresh}
+              disabled={loading}
+            >
+              <RefreshCw size={16} />
+            </button>
           </Tooltip>
-        </Stack>
-      </Box>
+        </div>
+      </div>
 
-      {/* Loading */}
+      {/* Loading State */}
       {loading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6, gap: 1.5, alignItems: 'center' }}>
-          <CircularProgress size={24} />
-          <Typography variant="body2" color="text.secondary">
-            Loading variants data…
-          </Typography>
-        </Box>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            padding: '50px 20px',
+            color: '#64748b',
+            fontSize: '0.88rem',
+          }}
+        >
+          <RefreshCw size={20} className="is-spinning" />
+          <span>Loading product variants catalog…</span>
+        </div>
       )}
 
-      {/* Error */}
+      {/* Error State */}
       {!loading && error && (
-        <Box sx={{ px: 3, py: 3 }}>
-          <Alert
-            severity="error"
-            action={
-              <Button color="inherit" size="small" onClick={onRefresh}>
-                Retry
-              </Button>
-            }
-            sx={{ borderRadius: '8px' }}
+        <div
+          style={{
+            margin: '20px',
+            padding: '14px 18px',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            borderRadius: '10px',
+            color: '#dc2626',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <AlertTriangle size={18} />
+            <span style={{ fontSize: '0.86rem' }}>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onRefresh}
+            style={{
+              background: '#dc2626',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '6px',
+              padding: '6px 12px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
           >
-            {error}
-          </Alert>
-        </Box>
+            Retry
+          </button>
+        </div>
       )}
 
-      {/* Empty */}
+      {/* Empty State */}
       {!loading && !error && filtered.length === 0 && (
-        <Box sx={{ py: 7, textAlign: 'center' }}>
-          <Typography sx={{ fontSize: '2rem', mb: 1 }}>🎒</Typography>
-          <Typography variant="subtitle2" fontWeight={700} color="#334155">
+        <div
+          style={{
+            textAlign: 'center',
+            padding: '60px 20px',
+            color: '#64748b',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '10px',
+          }}
+        >
+          <div
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: '14px',
+              background: '#f1f5f9',
+              color: '#94a3b8',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Boxes size={28} />
+          </div>
+          <h4 style={{ margin: 0, color: '#1e293b', fontSize: '0.96rem' }}>
             {search || productFilter !== 'all'
               ? 'No variants match your filter criteria'
               : 'No variants created yet'}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+          </h4>
+          <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8' }}>
             {search || productFilter !== 'all'
-              ? 'Try changing the product filter or clearing the search box.'
-              : 'Click "Add New Variant" above to configure your first variant.'}
-          </Typography>
-        </Box>
+              ? 'Try resetting the product filter or clearing the search query.'
+              : 'Click "+ Add New Variant" above to configure your first product variant.'}
+          </p>
+        </div>
       )}
 
-      {/* Table */}
+      {/* Variants Table Body */}
       {!loading && !error && filtered.length > 0 && (
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                {['', '#', 'Variant ID', 'Product', 'Color', 'Size', 'MRP', 'Selling', 'Disc%', 'Stock', 'SKU', 'Status', 'Actions'].map(
-                  (h) => (
-                    <TableCell
-                      key={h}
-                      sx={{
-                        fontWeight: 700,
-                        fontSize: '0.73rem',
-                        color: '#475569',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.04em',
-                        whiteSpace: 'nowrap',
-                        py: 1.25,
-                      }}
-                    >
-                      {h}
-                    </TableCell>
-                  )
-                )}
-              </TableRow>
-            </TableHead>
-            <TableBody>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="av__table">
+            <thead>
+              <tr>
+                <th style={{ width: 50 }}>Photo</th>
+                <th style={{ width: 40 }}>#</th>
+                <th>Variant ID</th>
+                <th>Master Product</th>
+                <th>Color</th>
+                <th>Size</th>
+                <th>MRP</th>
+                <th>Selling Price</th>
+                <th>Disc%</th>
+                <th>Stock</th>
+                <th>SKU</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'center', width: 60 }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
               {paged.map((v, i) => {
                 const isActive = v.status === 1 || v.status === '1' || v.status === 'active';
                 const isDeleting = deleting === (v.variant_id || v.id);
@@ -715,195 +490,176 @@ function VariantsTable({
 
                 const displayVid = v.variant_id || v.id || '—';
                 const displayPid = v.product_id || '—';
+                const stockCount = Number(v.stock ?? 0);
 
                 return (
-                  <TableRow key={displayVid + i} hover sx={{ '&:last-child td': { border: 0 } }}>
+                  <tr key={displayVid + i}>
                     {/* Thumbnail */}
-                    <TableCell sx={{ width: 46, px: 1 }}>
-                      {v._thumb ? (
-                        <Box
-                          component="img"
-                          src={v._thumb}
-                          alt={v.color_name || 'Variant'}
-                          sx={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: '6px',
-                            objectFit: 'cover',
-                            border: '1px solid #e2e8f0',
-                            display: 'block',
-                          }}
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <Box
-                          sx={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: '6px',
-                            bgcolor: v.color_hex || '#f1f5f9',
-                            border: '1px solid #e2e8f0',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.55rem',
-                            color: '#94a3b8',
-                          }}
-                        >
-                          {v.color_hex ? '' : 'No img'}
-                        </Box>
-                      )}
-                    </TableCell>
+                    <td>
+                      <div className="thumb-wrap">
+                        {v._thumb ? (
+                          <img
+                            src={v._thumb}
+                            alt={v.color_name || 'Variant'}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <span
+                            className="no-thumb-swatch"
+                            style={{ backgroundColor: v.color_hex || '#cbd5e1' }}
+                          />
+                        )}
+                      </div>
+                    </td>
 
-                    {/* # */}
-                    <TableCell sx={{ color: '#94a3b8', fontSize: '0.75rem', width: 36 }}>
+                    {/* # Index */}
+                    <td style={{ color: '#94a3b8', fontSize: '0.74rem' }}>
                       {(page - 1) * ROWS_PER_PAGE + i + 1}
-                    </TableCell>
+                    </td>
 
                     {/* Variant ID */}
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <CopyPill text={displayVid} label="Variant ID" />
-                    </TableCell>
+                    </td>
 
-                    {/* Product */}
-                    <TableCell sx={{ maxWidth: 200 }}>
-                      <Typography
-                        variant="body2"
-                        fontWeight={600}
-                        sx={{
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          color: '#0f172a',
-                        }}
-                      >
+                    {/* Master Product */}
+                    <td className="product-cell">
+                      <div className="product-title" title={v._product_name || '—'}>
                         {v._product_name || '—'}
-                      </Typography>
+                      </div>
                       <CopyPill text={displayPid} label="Product ID" />
-                    </TableCell>
+                    </td>
 
                     {/* Color */}
-                    <TableCell>
-                      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                        {v.color_hex && <Dot hex={v.color_hex} />}
-                        <Typography sx={{ fontSize: '0.75rem', fontWeight: 500 }}>
-                          {v.color_name || '—'}
-                        </Typography>
-                      </Stack>
-                    </TableCell>
+                    <td>
+                      <div className="color-cell">
+                        <span
+                          className="color-dot"
+                          style={{ backgroundColor: v.color_hex || '#cbd5e1' }}
+                        />
+                        <span className="color-name">{v.color_name || '—'}</span>
+                      </div>
+                    </td>
 
                     {/* Size */}
-                    <TableCell sx={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
-                      {v.size || '—'}
-                    </TableCell>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span
+                        style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          color: '#334155',
+                          background: '#f1f5f9',
+                          padding: '2px 8px',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        {v.size || 'Free Size'}
+                      </span>
+                    </td>
 
                     {/* MRP */}
-                    <TableCell sx={{ fontSize: '0.75rem', color: '#64748b', whiteSpace: 'nowrap' }}>
-                      {mrp > 0 ? `₹${mrp.toLocaleString('en-IN')}` : '—'}
-                    </TableCell>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span className="price-mrp">
+                        {mrp > 0 ? `₹${mrp.toLocaleString('en-IN')}` : '—'}
+                      </span>
+                    </td>
 
-                    {/* Selling */}
-                    <TableCell
-                      sx={{
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        color: '#1d4ed8',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {sp > 0 ? `₹${sp.toLocaleString('en-IN')}` : '—'}
-                    </TableCell>
+                    {/* Selling Price */}
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span className="price-selling">
+                        {sp > 0 ? `₹${sp.toLocaleString('en-IN')}` : '—'}
+                      </span>
+                    </td>
 
-                    {/* Disc% */}
-                    <TableCell sx={{ fontSize: '0.75rem' }}>
+                    {/* Disc % */}
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       {disc > 0 ? (
-                        <Chip
-                          label={`${disc}% off`}
-                          size="small"
-                          sx={{
-                            bgcolor: '#dcfce7',
-                            color: '#15803d',
-                            fontWeight: 700,
-                            fontSize: '0.68rem',
-                            border: '1px solid #86efac',
-                            height: 20,
-                          }}
-                        />
+                        <span className="discount-badge">{disc}% off</span>
                       ) : (
                         '—'
                       )}
-                    </TableCell>
+                    </td>
 
                     {/* Stock */}
-                    <TableCell sx={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                      {v.stock ?? 0}
-                    </TableCell>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span
+                        className={`stock-badge ${
+                          stockCount > 10
+                            ? 'stock-badge--in'
+                            : stockCount > 0
+                            ? 'stock-badge--low'
+                            : 'stock-badge--out'
+                        }`}
+                      >
+                        {stockCount > 10
+                          ? `${stockCount} pcs`
+                          : stockCount > 0
+                          ? `${stockCount} (Low)`
+                          : 'Out of Stock'}
+                      </span>
+                    </td>
 
                     {/* SKU */}
-                    <TableCell sx={{ fontSize: '0.72rem', fontFamily: 'monospace', color: '#64748b' }}>
-                      {v.sku || '—'}
-                    </TableCell>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span
+                        style={{
+                          fontFamily: 'ui-monospace, Menlo, Monaco, Consolas, monospace',
+                          fontSize: '0.72rem',
+                          color: '#64748b',
+                        }}
+                      >
+                        {v.sku || '—'}
+                      </span>
+                    </td>
 
                     {/* Status */}
-                    <TableCell>
-                      <Chip
-                        label={isActive ? 'Active' : 'Inactive'}
-                        size="small"
-                        color={isActive ? 'success' : 'default'}
-                        variant={isActive ? 'filled' : 'outlined'}
-                        sx={{ fontSize: '0.68rem', height: 20, fontWeight: 600 }}
-                      />
-                    </TableCell>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span
+                        className={`status-pill ${
+                          isActive ? 'status-pill--active' : 'status-pill--inactive'
+                        }`}
+                      >
+                        {isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
 
-                    {/* Actions */}
-                    <TableCell>
-                      <Tooltip title="Delete variant">
-                        <span>
-                          <IconButton
-                            size="small"
-                            color="error"
-                            disabled={isDeleting}
-                            onClick={() => onDelete(v)}
-                          >
-                            {isDeleting ? (
-                              <CircularProgress size={13} color="error" />
-                            ) : (
-                              <DeleteOutlinedIcon sx={{ fontSize: 16 }} />
-                            )}
-                          </IconButton>
-                        </span>
+                    {/* Action: Delete */}
+                    <td style={{ textAlign: 'center' }}>
+                      <Tooltip title="Delete variant from database" arrow>
+                        <button
+                          type="button"
+                          className="action-btn-del"
+                          disabled={isDeleting}
+                          onClick={() => {
+                            if (window.confirm(`Delete variant "${v.color_name} - ${v.size}" (${displayVid})?`)) {
+                              onDelete(v);
+                            }
+                          }}
+                        >
+                          {isDeleting ? (
+                            <RefreshCw size={14} className="is-spinning" />
+                          ) : (
+                            <Trash2 size={15} />
+                          )}
+                        </button>
                       </Tooltip>
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 );
               })}
-            </TableBody>
-          </Table>
-        </Box>
+            </tbody>
+          </table>
+        </div>
       )}
 
-      {/* Pagination footer */}
+      {/* Pagination Footer */}
       {!loading && filtered.length > 0 && (
-        <Box
-          sx={{
-            px: 2.5,
-            py: 1.5,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 1,
-            borderTop: '1px solid #e4e7ec',
-            bgcolor: '#fafafa',
-          }}
-        >
-          <Typography variant="caption" color="text.secondary">
-            {filtered.length === 0
-              ? 'No results'
-              : `Showing ${from}–${to} of ${filtered.length} variants`}
-          </Typography>
+        <div className="av__pagination">
+          <div className="pagination-info">
+            Showing <strong>{from}</strong>–<strong>{to}</strong> of <strong>{filtered.length}</strong> variants
+          </div>
           {totalPages > 1 && (
             <Pagination
               count={totalPages}
@@ -915,13 +671,13 @@ function VariantsTable({
               showLastButton
             />
           )}
-        </Box>
+        </div>
       )}
-    </Paper>
+    </div>
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+// ── Main AddVarientsPage ──────────────────────────────────────────────────────
 export default function AddVarientsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -937,7 +693,10 @@ export default function AddVarientsPage() {
     return variants.filter((v) => Number(v.stock || 0) > 0).length;
   }, [variants]);
 
-  // Sync productFilter if defaultPid changes in URL
+  const outOfStockCount = useMemo(() => {
+    return variants.filter((v) => Number(v.stock || 0) <= 0).length;
+  }, [variants]);
+
   useEffect(() => {
     if (defaultPid) {
       setProductFilter(defaultPid);
@@ -950,93 +709,91 @@ export default function AddVarientsPage() {
   };
 
   const { deleting, handleDelete } = useDeleteVariant(() => {
-    toast.success('🗑️ Variant deleted', { autoClose: 2500 });
+    toast.success('🗑️ Variant deleted successfully', { autoClose: 2500 });
     refetch();
   });
 
   return (
-    <Box className="av" sx={{ p: { xs: 2, sm: 3 } }}>
-      {/* ── Page header ── */}
-      <Box
-        className="av__header"
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 2,
-          mb: 3,
-        }}
-      >
-        <Box>
-          <Typography variant="h5" fontWeight={800} color="#0f172a">
-            Product Variants
-          </Typography>
-          <Typography variant="body2" color="text.secondary" mt={0.3}>
-            Manage color, size, pricing, inventory and photo variations across all products
-          </Typography>
-        </Box>
+    <div className="av" >
+      {/* ── Page Header ── */}
+      <div className="av__header">
+        <div className="header-text-wrap">
+          <span className="page-badge">Catalog Management</span>
+          <h2 className="page-title">Product Variants Management</h2>
+          <p className="page-subtitle">
+            Configure color variations, size ranges, live inventory counts and multi-angle photography
+          </p>
+        </div>
 
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Button
-            variant="outlined"
+        <div className="header-actions">
+          <button
+            type="button"
+            className="btn-nav-products"
             onClick={() => navigate('/admin/products')}
-            sx={{
-              borderColor: '#cbd5e1',
-              color: '#334155',
-              bgcolor: '#ffffff',
-              borderRadius: '8px',
-              fontWeight: 600,
-              textTransform: 'none',
-              px: 2,
-              '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
-            }}
           >
-            Master Products
-          </Button>
+            <ArrowLeft size={16} />
+            <span>Master Products</span>
+          </button>
 
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
+          <button
+            type="button"
+            className="btn-add-variant"
             onClick={() => setModalOpen(true)}
-            sx={{
-              bgcolor: '#1565c0',
-              '&:hover': { bgcolor: '#0d47a1' },
-              borderRadius: '8px',
-              fontWeight: 700,
-              textTransform: 'none',
-              px: 2.5,
-              boxShadow: '0 4px 12px rgba(21, 101, 192, 0.25)',
-            }}
           >
-            Add New Variant
-          </Button>
-        </Stack>
-      </Box>
+            <Plus size={18} />
+            <span>Add New Variant</span>
+          </button>
+        </div>
+      </div>
 
-      {/* ── Summary KPI Stats Bar ── */}
-      <Box className="av__stats-bar">
-        <Box className="av__stat-pill">
-          <Box className="badge-icon" sx={{ bgcolor: '#eff6ff', color: '#2563eb' }}>
-            🎒
-          </Box>
-          <span>Total Variants: <strong>{variants.length}</strong></span>
-        </Box>
-        <Box className="av__stat-pill">
-          <Box className="badge-icon" sx={{ bgcolor: '#f0fdf4', color: '#16a34a' }}>
-            📦
-          </Box>
-          <span>Linked Products: <strong>{products.length}</strong></span>
-        </Box>
-        <Box className="av__stat-pill">
-          <Box className="badge-icon" sx={{ bgcolor: '#ecfdf5', color: '#059669' }}>
-            ✓
-          </Box>
-          <span>In Stock: <strong>{inStockCount}</strong></span>
-        </Box>
-      </Box>
+      {/* ── 4-Card Luxury KPI Metrics Grid ── */}
+      <div className="av__kpi-grid">
+        <div className="av__kpi-card">
+          <div className="kpi-icon-wrap kpi-icon-wrap--blue">
+            <Layers />
+          </div>
+          <div className="kpi-info">
+            <span className="kpi-label">Total Variants</span>
+            <span className="kpi-value">{variants.length}</span>
+            <span className="kpi-subtitle">Active variations in catalog</span>
+          </div>
+        </div>
 
-      {/* ── Variants table ── */}
+        <div className="av__kpi-card">
+          <div className="kpi-icon-wrap kpi-icon-wrap--indigo">
+            <Boxes />
+          </div>
+          <div className="kpi-info">
+            <span className="kpi-label">Linked Products</span>
+            <span className="kpi-value">{products.length}</span>
+            <span className="kpi-subtitle">Master parent products</span>
+          </div>
+        </div>
+
+        <div className="av__kpi-card">
+          <div className="kpi-icon-wrap kpi-icon-wrap--emerald">
+            <CheckCircle2 />
+          </div>
+          <div className="kpi-info">
+            <span className="kpi-label">In Stock Units</span>
+            <span className="kpi-value">{inStockCount}</span>
+            <span className="kpi-subtitle">Ready for customer orders</span>
+          </div>
+        </div>
+
+        <div className="av__kpi-card">
+          <div className="kpi-icon-wrap kpi-icon-wrap--amber">
+            <AlertTriangle />
+          </div>
+          <div className="kpi-info">
+            <span className="kpi-label">Out of Stock</span>
+            <span className="kpi-value">{outOfStockCount}</span>
+            <span className="kpi-subtitle">Needs immediate inventory replenishment</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Variants Table ── */}
       <VariantsTable
         variants={variants}
         products={products}
@@ -1051,7 +808,7 @@ export default function AddVarientsPage() {
         onDelete={handleDelete}
       />
 
-      {/* ── Add Variant modal ── */}
+      {/* ── Add Variant Modal ── */}
       {modalOpen && (
         <AddVariantModal
           open={modalOpen}
@@ -1061,6 +818,6 @@ export default function AddVarientsPage() {
           defaultProductId={defaultPid}
         />
       )}
-    </Box>
+    </div>
   );
 }

@@ -70,16 +70,30 @@ function buildVariantFormData(payload, images = []) {
     }
   });
 
-  let primarySet = false;
+  // Separate main_img (1st file) from other gallery images
+  const files = images.filter((img) => img.file instanceof File);
+  const mainImg = files[0];
+  const otherImgs = files.slice(1);
+
+  if (mainImg) {
+    fd.append('main_img', mainImg.file, mainImg.file.name);
+    fd.append('main_image', mainImg.file, mainImg.file.name);
+    fd.append('primary_image_index', '0');
+  }
+
+  // Other remaining images in images[] and other_images[]
+  otherImgs.forEach((img) => {
+    fd.append('images[]', img.file, img.file.name);
+    fd.append('other_images[]', img.file, img.file.name);
+  });
+
+  // Handle existing URLs if editing
   images.forEach((img, index) => {
-    if (img.file instanceof File) {
-      fd.append('images[]', img.file, img.file.name);
-      if (!primarySet) {
-        fd.append('primary_image_index', String(index));
-        primarySet = true;
-      }
-    } else if (img.url && img.isExisting) {
+    if (img.url && img.isExisting) {
       fd.append(`existing_images[${index}]`, img.url);
+      if (index === 0) {
+        fd.append('main_img_url', img.url);
+      }
     }
   });
 
@@ -155,18 +169,48 @@ export const createVariantsBulkAction = async (productId, variants) => {
   fd.append('product_id', productId);
   fd.append('variants', JSON.stringify(cleanVariants));
 
-  // Attach images per variant: images[0][], images[1][], etc.
-  variants.forEach((v, idx) => {
-    const imgs = Array.isArray(v.images) ? v.images : [];
-    imgs.forEach((img) => {
-      if (img.file instanceof File) {
-        fd.append(`images[${idx}][]`, img.file, img.file.name);
+  // If single variant, append top-level scalar fields for standard single-endpoint PHP compatibility
+  if (cleanVariants.length === 1) {
+    const v0 = cleanVariants[0];
+    Object.entries(v0).forEach(([key, val]) => {
+      if (val !== undefined && val !== null && val !== '') {
+        fd.append(key, String(val));
       }
     });
-    // primary image index for this variant
-    const primaryIdx = imgs.findIndex((i) => i.file instanceof File);
-    if (primaryIdx >= 0) {
-      fd.append(`primary_image_index[${idx}]`, String(primaryIdx));
+  }
+
+  // Attach images per variant:
+  // - main_img: 1st image file (primary image)
+  // - images[]: remaining image files (gallery images)
+  variants.forEach((v, idx) => {
+    const imgs = Array.isArray(v.images) ? v.images : [];
+    const files = imgs.filter((img) => img.file instanceof File);
+    const mainImg = files[0];
+    const otherImgs = files.slice(1);
+
+    if (mainImg) {
+      fd.append(`main_img[${idx}]`, mainImg.file, mainImg.file.name);
+      fd.append(`main_image[${idx}]`, mainImg.file, mainImg.file.name);
+      if (idx === 0) {
+        fd.append('main_img', mainImg.file, mainImg.file.name);
+        fd.append('main_image', mainImg.file, mainImg.file.name);
+      }
+    }
+
+    otherImgs.forEach((img) => {
+      fd.append(`images[${idx}][]`, img.file, img.file.name);
+      fd.append(`other_images[${idx}][]`, img.file, img.file.name);
+      if (idx === 0) {
+        fd.append('images[]', img.file, img.file.name);
+        fd.append('other_images[]', img.file, img.file.name);
+      }
+    });
+
+    if (files.length > 0) {
+      fd.append(`primary_image_index[${idx}]`, '0');
+      if (idx === 0) {
+        fd.append('primary_image_index', '0');
+      }
     }
   });
 

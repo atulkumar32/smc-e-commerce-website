@@ -1,71 +1,215 @@
-import { Grid, Typography, TextField, FormControl, InputLabel, Select, MenuItem, Switch, FormControlLabel, InputAdornment } from '@mui/material';
+import { Sliders, CheckCircle2 } from 'lucide-react';
+import CommonDropdown from '../../../../../../../components/CommonDropdown';
 import { SIZE_OPTIONS, STATUS_OPTIONS } from '../../AddNewVarientsData';
 import { preventNegativeInput, preventNegativePaste } from '../../../../../../../utils/validators';
 
 export default function LeftsideSections({ productId, form, onChange }) {
-  const set = (e) => onChange(e.target.name, e.target.value);
+  const handleSizeChange = (val) => {
+    onChange('size', val);
+  };
+
+  const handleStatusChange = (val) => {
+    onChange('status', val);
+  };
 
   const handleMrpChange = (e) => {
     const mrp = e.target.value;
     onChange('mrp', mrp);
     const disc = Number(form.discount_percent || 0);
-    onChange('selling_price', (Number(mrp || 0) * (1 - disc / 100)).toFixed(2));
+    const numMrp = Number(mrp || 0);
+    onChange('selling_price', numMrp > 0 ? (numMrp * (1 - disc / 100)).toFixed(2) : '');
   };
 
   const handleDiscountChange = (e) => {
-    let pct = Math.max(0, Math.min(100, Number(e.target.value)));
+    const rawVal = e.target.value;
+    if (rawVal === '') {
+      onChange('discount_percent', '');
+      onChange('selling_price', form.mrp || '');
+      return;
+    }
+    const pct = Math.max(0, Math.min(100, Number(rawVal)));
     onChange('discount_percent', pct);
-    onChange('selling_price', (Number(form.mrp || 0) * (1 - pct / 100)).toFixed(2));
+    const numMrp = Number(form.mrp || 0);
+    onChange('selling_price', numMrp > 0 ? (numMrp * (1 - pct / 100)).toFixed(2) : '');
   };
 
+  const handleStockChange = (e) => {
+    onChange('stock', e.target.value);
+  };
+
+  const statusOptions = STATUS_OPTIONS.map((s) => ({
+    value: s,
+    label: s.charAt(0).toUpperCase() + s.slice(1),
+  }));
+
+  const sizeOptions = [
+    { value: 'Free Size', label: 'Free Size' },
+    ...SIZE_OPTIONS.filter((s) => s !== 'Free Size').map((s) => ({ value: s, label: s })),
+  ];
+
   return (
-    <Grid xs={12} md={5}>
-      <Typography className="apv__head">Common Details</Typography>
+    <div className="apv__card">
+      <div className="apv__card-header">
+        <div className="header-title-wrap">
+          <span className="card-icon-pill">
+            <Sliders />
+          </span>
+          <h4 className="card-title">Pricing &amp; Inventory</h4>
+        </div>
+        <span className="card-tag">Parameters</span>
+      </div>
 
-      <Grid container spacing={2}>
-        <Grid xs={12}>
-          <TextField fullWidth size="small" label="Product ID" value={productId || ''} InputProps={{ readOnly: true }} />
-        </Grid>
+      <div className="apv__card-body">
+        {/* Product ID (Read-only reference) */}
+        <div className="apv__row apv__row--full">
+          <div className="apv__field-group">
+            <label>
+              Master Product ID
+              <span className="hint-badge">Locked to parent product</span>
+            </label>
+            <div className="input-wrapper">
+              <input
+                type="text"
+                readOnly
+                value={productId || '—'}
+                className="styled-input styled-input--readonly"
+              />
+            </div>
+          </div>
+        </div>
 
-        <Grid xs={12} sm={6}>
-          <FormControl fullWidth size="small">
-            <InputLabel>Size</InputLabel>
-            <Select name="size" value={form.size || 'Free Size'} onChange={set} label="Size">
-              <MenuItem value="Free Size">Free Size</MenuItem>
-              {SIZE_OPTIONS.map(s => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-            </Select>
-          </FormControl>
-        </Grid>
+        {/* Size & Status */}
+        <div className="apv__row">
+          <div className="apv__field-group">
+            <label>
+              Size <span className="required-star">*</span>
+            </label>
+            <CommonDropdown
+              options={sizeOptions}
+              value={form.size || 'Free Size'}
+              onChange={handleSizeChange}
+              fullWidth
+              height={40}
+              placeholder="Select Size"
+            />
+          </div>
 
-        <Grid xs={12} sm={6}>
-          <TextField fullWidth size="small" label="MRP *" type="number" name="mrp" value={form.mrp || ''} onChange={handleMrpChange} onKeyDown={preventNegativeInput} onPaste={preventNegativePaste} inputProps={{ min: 0 }} InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }} />
-        </Grid>
+          <div className="apv__field-group">
+            <label>Status</label>
+            <CommonDropdown
+              options={statusOptions}
+              value={form.status || 'active'}
+              onChange={handleStatusChange}
+              fullWidth
+              height={40}
+              placeholder="Select Status"
+            />
+          </div>
+        </div>
 
-        <Grid xs={12} sm={6}>
-          <TextField fullWidth size="small" label="Discount %" type="number" name="discount_percent" value={form.discount_percent || ''} onChange={handleDiscountChange} onKeyDown={preventNegativeInput} onPaste={preventNegativePaste} inputProps={{ min: 0, max: 100 }} helperText="0-100%" InputProps={{ endAdornment: <InputAdornment position="end">%</InputAdornment> }} />
-        </Grid>
+        {/* MRP & Discount */}
+        <div className="apv__row">
+          <div className="apv__field-group">
+            <label>
+              MRP (Regular Price) <span className="required-star">*</span>
+            </label>
+            <div className="input-wrapper">
+              <span className="prefix-symbol">₹</span>
+              <input
+                type="number"
+                name="mrp"
+                placeholder="0"
+                min="0"
+                value={form.mrp || ''}
+                onChange={handleMrpChange}
+                onKeyDown={preventNegativeInput}
+                onPaste={preventNegativePaste}
+                className="styled-input styled-input--has-prefix"
+              />
+            </div>
+          </div>
 
-        <Grid xs={12} sm={6}>
-          <TextField fullWidth size="small" label="Selling Price" type="number" value={form.selling_price || ''} inputProps={{ min: 0 }} InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment>, readOnly: true }} />
-        </Grid>
+          <div className="apv__field-group">
+            <label>
+              Discount %
+              <span className="hint-badge">0–100%</span>
+            </label>
+            <div className="input-wrapper">
+              <input
+                type="number"
+                name="discount_percent"
+                placeholder="0"
+                min="0"
+                max="100"
+                value={form.discount_percent ?? ''}
+                onChange={handleDiscountChange}
+                onKeyDown={preventNegativeInput}
+                onPaste={preventNegativePaste}
+                className="styled-input styled-input--has-suffix"
+              />
+              <span className="suffix-symbol">%</span>
+            </div>
+          </div>
+        </div>
 
-        <Grid xs={12} sm={6}>
-          <TextField fullWidth size="small" label="Stock *" type="number" name="stock" value={form.stock || ''} onChange={set} onKeyDown={preventNegativeInput} onPaste={preventNegativePaste} inputProps={{ min: 0 }} InputProps={{ endAdornment: <InputAdornment position="end">pcs</InputAdornment> }} />
-        </Grid>
+        {/* Selling Price & Stock */}
+        <div className="apv__row">
+          <div className="apv__field-group">
+            <label>
+              Selling Price
+              <span className="hint-badge">Auto-calculated</span>
+            </label>
+            <div className="input-wrapper">
+              <span className="prefix-symbol">₹</span>
+              <input
+                type="text"
+                readOnly
+                placeholder="0.00"
+                value={form.selling_price || ''}
+                className="styled-input styled-input--has-prefix styled-input--readonly"
+              />
+            </div>
+          </div>
 
-        <Grid xs={12} sm={6}>
-          <FormControl fullWidth size="small">
-            <InputLabel>Status</InputLabel>
-            <Select name="status" value={form.status || 'active'} onChange={set} label="Status">
-              {STATUS_OPTIONS.map(s => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-            </Select>
-          </FormControl>
-        </Grid>
+          <div className="apv__field-group">
+            <label>
+              Inventory Stock <span className="required-star">*</span>
+            </label>
+            <div className="input-wrapper">
+              <input
+                type="number"
+                name="stock"
+                placeholder="0"
+                min="0"
+                value={form.stock || ''}
+                onChange={handleStockChange}
+                onKeyDown={preventNegativeInput}
+                onPaste={preventNegativePaste}
+                className="styled-input styled-input--has-suffix"
+              />
+              <span className="suffix-symbol">pcs</span>
+            </div>
+          </div>
+        </div>
 
-        <Grid xs={12}>
-          <FormControlLabel control={<Switch checked={Boolean(form.is_default)} onChange={(e) => onChange('is_default', e.target.checked)} />} label="Default Variant" />
-        </Grid>
-      </Grid>
-    </Grid>
+        {/* Default Variant Switch */}
+        <div className="apv__switch-box">
+          <div className="switch-info">
+            <span className="switch-title">Default Primary Variant</span>
+            <span className="switch-desc">
+              Make this the primary variant displayed on product cards by default
+            </span>
+          </div>
+          <label style={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(form.is_default)}
+              onChange={(e) => onChange('is_default', e.target.checked)}
+              style={{ width: 18, height: 18, cursor: 'pointer', accentColor: '#2563eb' }}
+            />
+          </label>
+        </div>
+      </div>
+    </div>
   );
 }

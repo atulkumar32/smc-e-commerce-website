@@ -309,7 +309,7 @@ function VariantTable({ productId, variants, loading, onEdit, onDelete }) {
           <TableContainer className="ap-page__table-scroll-container">
             <Table size="small" sx={{ bgcolor: '#ffffff', minWidth: 800 }}>
               <TableHead>
-                <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                <TableRow sx={{ bgcolor: '#ffffff' }}>
                   {['Preview', 'Variant ID', 'Color', 'Size', 'MRP', 'Selling Price', 'Stock', 'SKU', 'Status', 'Actions'].map((h) => (
                     <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.72rem', color: '#475569', py: 1.25 }}>
                       {h}
@@ -892,7 +892,7 @@ function ProductViewModal({ product: p, open, onClose, onEdit }) {
       </DialogTitle>
 
       {/* Body Content */}
-      <Box sx={{ overflowY: 'auto', px: 3, py: 2.5, bgcolor: '#fcfcfd' }}>
+      <Box sx={{ overflowY: 'auto', px: 3, py: 2.5, bgcolor: '#ffffff' }}>
         {/* KPI Strip */}
         <Paper
           elevation={0}
@@ -1066,7 +1066,7 @@ function ProductViewModal({ product: p, open, onClose, onEdit }) {
             boxShadow: '0 1px 3px rgba(15,23,42,0.03)',
           }}
         >
-          <Box sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid #e2e8f0', bgcolor: '#f8fafc' }}>
+          <Box sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid #e2e8f0', bgcolor: '#ffffff' }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '0.88rem' }}>
               Associated Variants ({variants.length})
             </Typography>
@@ -1079,7 +1079,7 @@ function ProductViewModal({ product: p, open, onClose, onEdit }) {
             <TableContainer sx={{ maxHeight: 260 }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                  <TableRow sx={{ bgcolor: '#ffffff' }}>
                     {['Variant ID', 'Color', 'Size', 'MRP', 'Selling', 'Stock', 'SKU', 'Status'].map((h) => (
                       <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.72rem', color: '#475569', py: 1.25 }}>
                         {h}
@@ -1846,7 +1846,7 @@ function ProductsPage() {
             <Paper
               elevation={0}
               sx={{
-                bgcolor: '#f8fafc',
+                bgcolor: '#ffffff',
                 border: '1px solid #e2e8f0',
                 borderRadius: '10px',
                 p: 2,
@@ -1975,7 +1975,7 @@ function ProductsPage() {
             <Paper
               elevation={0}
               sx={{
-                bgcolor: '#f8fafc',
+                bgcolor: '#ffffff',
                 border: '1px solid #e2e8f0',
                 borderRadius: '10px',
                 p: 2,

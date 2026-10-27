@@ -94,7 +94,7 @@ export function ProductTableSkeleton({ rowCount = 8 }) {
     <TableContainer className="ap-page__table-scroll-container">
       <Table size="medium" sx={{ minWidth: 1120 }}>
         <TableHead>
-          <TableRow sx={{ bgcolor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+          <TableRow sx={{ bgcolor: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
             <TableCell sx={{ width: 44, py: 1.5 }}>
               <Skeleton variant="circular" width={22} height={22} animation="wave" />
             </TableCell>

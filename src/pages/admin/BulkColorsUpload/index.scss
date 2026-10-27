@@ -61,7 +61,7 @@
   font-size: 0.83rem;
 
   thead tr {
-    background: #f9fafb;
+    background: #ffffff;
     border-bottom: 1px solid #e5e7eb;
   }
 
@@ -81,7 +81,7 @@
     transition: background 0.12s;
 
     &:last-child { border-bottom: none; }
-    &:hover      { background: #f9fafb; }
+    &:hover      { background: #ffffff; }
   }
 
   td {

@@ -1,29 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  Box,
-  Grid,
-  Typography,
-  Button,
-  Alert,
-  Stack,
-  Chip,
-  IconButton,
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableBody,
-  Tooltip,
-} from '@mui/material';
-import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
-import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+  Layers,
+  PlusCircle,
+  UploadCloud,
+  Trash2,
+  CheckCircle,
+  AlertCircle,
+  Check,
+} from 'lucide-react';
 import './index.scss';
 
 import { emptyVariantForm } from './AddNewVarientsData';
 import { createVariantsBulkAction, fetchVariantsAction } from '../../../../../Actions/ProductVariantAction';
-
 import LeftsideSections from './Components/LeftsideSections';
 import ColorsImagesSection from './Components/ColorsImagesSection';
 
@@ -33,43 +21,49 @@ function StagedTable({ staged, savedVariants, onRemoveStaged }) {
     ...savedVariants.map((v) => ({ ...v, _source: 'saved' })),
   ];
 
-  const Dot = ({ hex }) => (
-    <span
-      style={{
-        display: 'inline-block',
-        width: 14,
-        height: 14,
-        borderRadius: '50%',
-        background: hex || '#ccc',
-        border: '1px solid #ddd',
-      }}
-    />
-  );
-
   return (
-    <Box className="apv__list" sx={{ mt: 5 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-        <Typography className="apv__list-head">
-          Variant List ({allRows.length})
-        </Typography>
-      </Stack>
+    <div className="apv__staged-card">
+      <div className="apv__staged-card-header">
+        <div className="header-title-wrap">
+          <span className="card-icon-pill">
+            <Layers />
+          </span>
+          <h4 className="card-title">Variant Staging List</h4>
+        </div>
+        <span className="staged-count-pill">
+          {staged.length} Pending · {savedVariants.length} Saved
+        </span>
+      </div>
 
-      <Box className="apv__list-table">
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              {['#', 'Color', 'Size', 'MRP', 'Discount%', 'Selling', 'Stock', 'Default', 'Status', 'Actions'].map((h) => (
-                <TableCell key={h}>{h}</TableCell>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
+          <thead>
+            <tr style={{ background: '#ffffff', borderBottom: '2px solid #e2e8f0' }}>
+              {['#', 'Color', 'Size', 'MRP', 'Discount%', 'Selling Price', 'Stock', 'Default', 'Status', 'Action'].map((h) => (
+                <th
+                  key={h}
+                  style={{
+                    padding: '10px 14px',
+                    fontWeight: 700,
+                    fontSize: '0.73rem',
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {h}
+                </th>
               ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
+            </tr>
+          </thead>
+          <tbody>
             {allRows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 4, color: '#64748b' }}>
-                  No variants added yet. Configure color and pricing above, then click &quot;Add Variants to List&quot;.
-                </TableCell>
-              </TableRow>
+              <tr>
+                <td colSpan={10} style={{ textAlign: 'center', padding: '32px 14px', color: '#64748b' }}>
+                  No variants added yet. Configure pricing, size, and colors above, then click &quot;+ Add Variants to List&quot;.
+                </td>
+              </tr>
             ) : (
               allRows.map((v, i) => {
                 const isStaged = v._source === 'staged';
@@ -83,57 +77,145 @@ function StagedTable({ staged, savedVariants, onRemoveStaged }) {
                     : 0;
 
                 return (
-                  <TableRow key={v._localId || v.variant_id || v.id || i}>
-                    <TableCell>{i + 1}</TableCell>
-                    <TableCell>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <Dot hex={v.color_hex} /> {v.color_name}
-                      </Stack>
-                    </TableCell>
-                    <TableCell>{v.size || 'Free Size'}</TableCell>
-                    <TableCell>₹{mrp.toLocaleString('en-IN')}</TableCell>
-                    <TableCell>{disc}%</TableCell>
-                    <TableCell sx={{ fontWeight: 600, color: '#1565c0' }}>
-                      ₹{selling.toLocaleString('en-IN')}
-                    </TableCell>
-                    <TableCell>{v.stock ?? 0}</TableCell>
-                    <TableCell>
-                      {v.is_default ? <CheckCircleIcon color="primary" fontSize="small" /> : '—'}
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        label={isStaged ? 'Pending Save' : 'Saved'}
-                        size="small"
-                        color={isStaged ? 'warning' : 'success'}
-                        variant={isStaged ? 'outlined' : 'filled'}
-                        sx={{ fontSize: '0.7rem' }}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      {isStaged ? (
-                        <Tooltip title="Remove staged variant">
-                          <IconButton
-                            size="small"
-                            color="error"
-                            onClick={() => onRemoveStaged(v._localId)}
+                  <tr
+                    key={v._localId || v.variant_id || v.id || i}
+                    style={{
+                      borderBottom: '1px solid #f1f5f9',
+                      background: isStaged ? '#fffdfa' : '#ffffff',
+                    }}
+                  >
+                    <td style={{ padding: '10px 14px', color: '#94a3b8', width: 36 }}>{i + 1}</td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            width: 14,
+                            height: 14,
+                            borderRadius: '50%',
+                            backgroundColor: v.color_hex || '#cbd5e1',
+                            border: '1px solid rgba(0,0,0,0.12)',
+                            boxShadow: '0 0 0 1px #fff inset',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span style={{ fontWeight: 600, color: '#0f172a' }}>{v.color_name}</span>
+                        {v.images?.length > 0 && (
+                          <span
+                            style={{
+                              fontSize: '0.68rem',
+                              color: '#2563eb',
+                              background: '#eff6ff',
+                              padding: '1px 6px',
+                              borderRadius: '4px',
+                            }}
                           >
-                            <DeleteOutlinedIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
+                            {v.images.length} img
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: '#334155' }}>
+                      {v.size || 'Free Size'}
+                    </td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: '#64748b' }}>
+                      ₹{mrp.toLocaleString('en-IN')}
+                    </td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                      {disc > 0 ? (
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            color: '#15803d',
+                            background: '#dcfce7',
+                            padding: '2px 7px',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          {disc}% off
+                        </span>
                       ) : (
-                        <Typography variant="caption" sx={{ color: '#94a3b8' }}>
-                          Saved
-                        </Typography>
+                        '—'
                       )}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                    <td
+                      style={{
+                        padding: '10px 14px',
+                        whiteSpace: 'nowrap',
+                        fontWeight: 700,
+                        color: '#1d4ed8',
+                      }}
+                    >
+                      ₹{selling.toLocaleString('en-IN')}
+                    </td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                      {v.stock ?? 0}
+                    </td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                      {v.is_default ? (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            color: '#16a34a',
+                            fontWeight: 600,
+                            fontSize: '0.72rem',
+                          }}
+                        >
+                          <Check size={14} /> Default
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                      <span
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          padding: '3px 8px',
+                          borderRadius: '12px',
+                          background: isStaged ? '#fef3c7' : '#dcfce7',
+                          color: isStaged ? '#b45309' : '#15803d',
+                          border: isStaged ? '1px solid #fde68a' : '1px solid #bbf7d0',
+                        }}
+                      >
+                        {isStaged ? 'Pending Save' : 'Saved'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                      {isStaged ? (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveStaged(v._localId)}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#dc2626',
+                            cursor: 'pointer',
+                            padding: '4px',
+                            borderRadius: '4px',
+                            display: 'flex',
+                            alignItems: 'center',
+                          }}
+                          title="Remove from staged list"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      ) : (
+                        <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>—</span>
+                      )}
+                    </td>
+                  </tr>
                 );
               })
             )}
-          </TableBody>
-        </Table>
-      </Box>
-    </Box>
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -152,12 +234,14 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
         status: editingVariant.status || 'active',
         is_default: Boolean(editingVariant.is_default),
         selectedColors: editingVariant.color_name
-          ? [{
-              id: editingVariant.color_id || 'edit-c',
-              label: editingVariant.color_name,
-              hex: editingVariant.color_hex || '#1976d2',
-              images: Array.isArray(editingVariant.images) ? editingVariant.images : [],
-            }]
+          ? [
+              {
+                id: editingVariant.color_id || 'edit-c',
+                label: editingVariant.color_name,
+                hex: editingVariant.color_hex || '#1976d2',
+                images: Array.isArray(editingVariant.images) ? editingVariant.images : [],
+              },
+            ]
           : [],
       };
     }
@@ -193,13 +277,13 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
   const handleAddToList = () => {
     const colors = form.selectedColors || [];
     if (colors.length === 0) {
-      alert('Please add at least one color with images before adding to the list.');
+      alert('Please add at least one color with photos before adding to the list.');
       return;
     }
 
     const mrp = Number(form.mrp || 0);
     if (!mrp || mrp <= 0) {
-      alert('Please enter a valid MRP greater than 0.');
+      alert('Please enter a valid MRP greater than ₹0.');
       return;
     }
 
@@ -223,12 +307,13 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
     });
 
     setStaged((prev) => [...prev, ...newVariants]);
+    // Reset form for next variant entry
     setForm(emptyVariantForm);
   };
 
   const handleSaveAll = async () => {
     if (!Array.isArray(staged) || staged.length === 0) {
-      setSubmitError('No variants to save. Add at least one variant to the list first.');
+      setSubmitError('No staged variants to save. Add at least one variant to the list first.');
       return;
     }
 
@@ -254,93 +339,103 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
   };
 
   return (
-    <Box className="apv">
-      <Box ref={formTopRef} />
+    <div className="apv">
+      <div ref={formTopRef} />
 
-      <Grid container spacing={4}>
-        <LeftsideSections
-          productId={productId}
-          form={form}
-          onChange={handleFieldChange}
-        />
+      {submitError && (
+        <div
+          style={{
+            padding: '12px 16px',
+            marginBottom: '16px',
+            borderRadius: '8px',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#dc2626',
+            fontSize: '0.84rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <AlertCircle size={18} />
+          <span>{submitError}</span>
+        </div>
+      )}
 
-        <Grid xs={12} md={7}>
+      {/* Two-Column Responsive Grid */}
+      <div className="apv__grid">
+        <div className="apv__col-left">
+          <LeftsideSections
+            productId={productId}
+            form={form}
+            onChange={handleFieldChange}
+          />
+        </div>
+
+        <div className="apv__col-right">
           <ColorsImagesSection
             selectedColors={form.selectedColors || []}
             onColorsChange={handleColorsChange}
           />
-        </Grid>
-      </Grid>
+        </div>
+      </div>
 
-      <Box sx={{ textAlign: 'right', mt: 4 }}>
-        <Button
-          variant="contained"
-          size="large"
-          startIcon={<AddCircleOutlinedIcon />}
+      {/* Add to List Button Bar */}
+      <div className="apv__add-stage-bar">
+        <button
+          type="button"
+          className="btn-add-staged"
           onClick={handleAddToList}
-          sx={{
-            borderRadius: '8px',
-            textTransform: 'none',
-            fontWeight: 700,
-            px: 3,
-            py: 1,
-          }}
         >
-          Add Variants to List
-        </Button>
-      </Box>
+          <PlusCircle size={18} />
+          <span>+ Add Variants to Staged List</span>
+        </button>
+      </div>
 
+      {/* Staged Table */}
       <StagedTable
         staged={staged}
         savedVariants={savedVariants}
         onRemoveStaged={(id) => setStaged((p) => p.filter((v) => v._localId !== id))}
       />
 
-      <Stack
-        direction="row"
-        spacing={2}
-        justifyContent="flex-end"
-        alignItems="center"
-        sx={{ mt: 4 }}
-      >
-        {onCancel && (
-          <Button
-            variant="outlined"
-            size="large"
-            onClick={onCancel}
-            sx={{ borderRadius: '8px', textTransform: 'none' }}
-          >
-            Cancel
-          </Button>
-        )}
+      {/* Footer Actions */}
+      <div className="apv__footer-actions">
+        <div className="footer-left">
+          <span>Staged Variants: <strong>{staged.length}</strong></span>
+          <span>·</span>
+          <span>Saved to Server: <strong>{savedVariants.length}</strong></span>
+        </div>
 
-        {staged.length > 0 && (
-          <Button
-            variant="contained"
-            color="success"
-            size="large"
-            startIcon={<SaveOutlinedIcon />}
-            onClick={handleSaveAll}
-            disabled={saving}
-            sx={{
-              borderRadius: '8px',
-              textTransform: 'none',
-              fontWeight: 700,
-              px: 3.5,
-              py: 1,
-            }}
-          >
-            {saving ? 'Saving Variants…' : `Save ${staged.length} Variant(s) to Server`}
-          </Button>
-        )}
-      </Stack>
+        <div className="footer-right">
+          {onCancel && (
+            <button
+              type="button"
+              className="btn-cancel"
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+          )}
 
-      {submitError && (
-        <Alert severity="error" sx={{ mt: 2, borderRadius: '8px' }}>
-          {submitError}
-        </Alert>
-      )}
-    </Box>
+          {staged.length > 0 && (
+            <button
+              type="button"
+              className="btn-save-server"
+              onClick={handleSaveAll}
+              disabled={saving}
+            >
+              <UploadCloud size={18} />
+              <span>
+                {saving
+                  ? 'Saving Variants…'
+                  : `Save ${staged.length} Variant(s) to Server`}
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

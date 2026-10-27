@@ -90,7 +90,7 @@ function CouponModal({ open, onClose, editRow, onSaved }) {
         </IconButton>
       </Box>
 
-      <DialogContent sx={{ px: 3, py: 2.5, bgcolor: '#f8fafc' }}>
+      <DialogContent sx={{ px: 3, py: 2.5, bgcolor: '#ffffff' }}>
         <Stack spacing={2.25}>
 
           {/* Code + Discount % — side by side */}

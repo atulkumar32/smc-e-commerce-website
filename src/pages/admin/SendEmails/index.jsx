@@ -210,7 +210,7 @@ function SendMailModal({ open, onClose, onSent }) {
         </IconButton>
       </Box>
 
-      <DialogContent sx={{ px: 3, py: 2.5, bgcolor: '#f8fafc' }}>
+      <DialogContent sx={{ px: 3, py: 2.5, bgcolor: '#ffffff' }}>
         <Stack spacing={2.25}>
 
           {/* Banner */}
