@@ -39,7 +39,7 @@ function StagedTable({ staged, savedVariants, onRemoveStaged }) {
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
           <thead>
             <tr style={{ background: '#ffffff', borderBottom: '2px solid #e2e8f0' }}>
-              {['#', 'Color', 'Size', 'MRP', 'Discount%', 'Selling Price', 'Stock', 'Default', 'Status', 'Action'].map((h) => (
+              {['#', 'SKU ID', 'Color', 'Size', 'MRP', 'Discount%', 'Selling Price', 'Stock', 'Default', 'Status', 'Action'].map((h) => (
                 <th
                   key={h}
                   style={{
@@ -60,7 +60,7 @@ function StagedTable({ staged, savedVariants, onRemoveStaged }) {
           <tbody>
             {allRows.length === 0 ? (
               <tr>
-                <td colSpan={10} style={{ textAlign: 'center', padding: '32px 14px', color: '#64748b' }}>
+                <td colSpan={11} style={{ textAlign: 'center', padding: '32px 14px', color: '#64748b' }}>
                   No variants added yet. Configure pricing, size, and colors above, then click &quot;+ Add Variants to List&quot;.
                 </td>
               </tr>
@@ -85,6 +85,26 @@ function StagedTable({ staged, savedVariants, onRemoveStaged }) {
                     }}
                   >
                     <td style={{ padding: '10px 14px', color: '#94a3b8', width: 36 }}>{i + 1}</td>
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                      {v.sku || v.sku_id ? (
+                        <span
+                          style={{
+                            fontFamily: 'ui-monospace, Consolas, monospace',
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
+                            color: '#1d4ed8',
+                            background: '#eff6ff',
+                            border: '1px solid #bfdbfe',
+                            padding: '2px 7px',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          {v.sku || v.sku_id}
+                        </span>
+                      ) : (
+                        <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>—</span>
+                      )}
+                    </td>
                     <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span
@@ -224,6 +244,8 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
     if (editingVariant) {
       return {
         ...emptyVariantForm,
+        sku: editingVariant.sku || editingVariant.sku_id || '',
+        sku_id: editingVariant.sku_id || editingVariant.sku || '',
         color_name: editingVariant.color_name || '',
         color_hex: editingVariant.color_hex || '#1976d2',
         size: editingVariant.size || 'Free Size',
@@ -287,9 +309,17 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
       return;
     }
 
+    const stock = Number(form.stock || 0);
+    if (isNaN(stock) || stock < 0) {
+      alert('Stock cannot be negative.');
+      return;
+    }
+
     const newVariants = colors.map((colorItem) => {
       const sellingPrice = Number(form.selling_price || mrp);
       return {
+        sku: (form.sku || form.sku_id || '').trim(),
+        sku_id: (form.sku_id || form.sku || '').trim(),
         color_name: colorItem.label,
         color_hex: colorItem.hex,
         size: form.size || 'Free Size',

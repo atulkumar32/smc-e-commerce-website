@@ -130,6 +130,7 @@ export const COLOR_OPTIONS = [
 
 export const DEFAULT_COUNTRY_OF_ORIGIN = 'India';
 export const DEFAULT_SIZE = 'Free Size';
+export const DEFAULT_GST = '18';
 
 export const PRODUCT_IMAGE_MIN = 1;
 export const PRODUCT_IMAGE_MAX = 5;

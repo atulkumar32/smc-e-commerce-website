@@ -36,8 +36,18 @@ function useAddNewProduct({ editingProduct = null, onSuccess } = {}) {
   }, [editingProduct]);
 
   const handleChange = (field) => (e) => {
-    const value =
+    let value =
       e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+
+    // Prevent negative numbers / minus sign on numeric inputs
+    if (e.target.type === 'number' || field === 'gst') {
+      if (typeof value === 'string') {
+        value = value.replace(/[-+eE]/g, '');
+      }
+      if (value !== '' && Number(value) < 0) {
+        value = '0';
+      }
+    }
     setForm((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => {
       const next = { ...prev };

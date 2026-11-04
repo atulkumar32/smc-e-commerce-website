@@ -59,6 +59,7 @@ function buildVariantFormData(payload, images = []) {
 
   const SCALAR_FIELDS = [
     'product_id', 'variant_id', 'color_name', 'color_hex',
+    'product_id', 'variant_id', 'sku', 'sku_id', 'color_name', 'color_hex',
     'size', 'material', 'mrp', 'selling_price', 'discount_price',
     'stock', 'status', 'is_default',
   ];
@@ -154,6 +155,8 @@ export const createVariantsBulkAction = async (productId, variants) => {
 
   // Build clean variant objects — no material, no is_default
   const cleanVariants = variants.map((v) => ({
+    sku:            (v.sku || v.sku_id || '').trim(),
+    sku_id:         (v.sku_id || v.sku || '').trim(),
     color_name:     v.color_name,
     color_hex:      v.color_hex,
     size:           v.size,
@@ -286,12 +289,53 @@ export const updateVariantAction = async (variantId, payload, images = []) => {
 };
 
 // ── Delete variant ─────────────────────────────────────────────────────────────
-export const deleteVariantAction = async (variantId) => {
-  console.log('[Variants] 🗑️ DELETE', variantId);
-  const res = await fetch(URL_VARIANTS_DELETE, {
+export const deleteVariantAction = async (variantOrId, productId = '') => {
+  let variantId = '';
+  let prodId = productId || '';
+  let skuVal = '';
+  let id = '';
+
+  if (variantOrId && typeof variantOrId === 'object') {
+    variantId = variantOrId.variant_id ?? variantOrId.id ?? '';
+    id = variantOrId.id ?? variantOrId.variant_id ?? '';
+    prodId = variantOrId.product_id || productId || '';
+    skuVal = variantOrId.sku || variantOrId.sku_id || '';
+  } else {
+    variantId = String(variantOrId || '');
+    id = variantId;
+  }
+
+  // Support both GET query parameters and JSON body for PHP backend flexibility
+  const queryParams = new URLSearchParams();
+  if (prodId) queryParams.append('product_id', prodId);
+  if (variantId) queryParams.append('variant_id', variantId);
+  if (id) queryParams.append('id', id);
+  if (skuVal) {
+    queryParams.append('sku', skuVal);
+    queryParams.append('sku_id', skuVal);
+  }
+
+  const queryString = queryParams.toString();
+  const url = queryString ? `${URL_VARIANTS_DELETE}?${queryString}` : URL_VARIANTS_DELETE;
+
+  const payload = {
+    product_id: prodId,
+    productId: prodId,
+    variant_id: variantId,
+    id: id,
+    sku: skuVal,
+    sku_id: skuVal,
+  };
+
+  console.group('🗑️ [Variants] DELETE REQUEST');
+  console.log('URL       :', url);
+  console.log('Payload   :', payload);
+  console.groupEnd();
+
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ variant_id: variantId }),
+    body: JSON.stringify(payload),
   });
   const data = await handleResponse(res);
   console.log('[Variants] 🗑️ DELETE response:', data);

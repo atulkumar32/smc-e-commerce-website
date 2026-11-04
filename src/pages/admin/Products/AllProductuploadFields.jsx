@@ -1,6 +1,7 @@
 import {
   DEFAULT_COUNTRY_OF_ORIGIN,
   DEFAULT_SIZE,
+  DEFAULT_GST,
   PRODUCT_IMAGE_MIN,
   PRODUCT_IMAGE_MAX,
   ALLOWED_IMAGE_TYPES,
@@ -30,7 +31,7 @@ export const emptyProductForm = {
   brand: '',
   categoryId: '',
   categoryName: '',
-  gst: '',
+  gst: DEFAULT_GST,
   gender: '',
   material: '',
   pattern: '',
@@ -149,6 +150,7 @@ export function mapProductToForm(product = {}) {
     brand: product.brand || '',
     categoryId: String(product.category_id || product.categoryId || ''),
     categoryName: product.category_name || product.category || product.categoryName || '',
+    gst: product.gst != null && product.gst !== '' ? String(product.gst) : DEFAULT_GST,
     selectedColors: existingColors,
     customColor: '#000000',
     material: product.material || '',
@@ -289,7 +291,7 @@ export function buildProductPayload(
     brand:           form.brand         || '',
     category_id,
     category_name,
-    gst:             form.gst           || '',
+    gst:             form.gst !== undefined && form.gst !== null && form.gst !== '' ? String(form.gst) : DEFAULT_GST,
     gender:          form.gender        || '',
 
     // ── Product Attributes ───────────────────────────────────
@@ -344,6 +346,16 @@ export function validateProductForm(form, mode = 'publish') {
 
   if (!form.categoryId || !String(form.categoryId).trim()) {
     errors.categoryId = 'Category is required';
+  }
+
+  // Number fields validation — negative values are not allowed
+  if (form.gst !== undefined && form.gst !== null && form.gst !== '') {
+    const val = Number(form.gst);
+    if (Number.isNaN(val)) {
+      errors.gst = 'GST % must be a valid number';
+    } else if (val < 0) {
+      errors.gst = 'GST % cannot be negative. Must be 0 or greater.';
+    }
   }
 
   // All other fields (mrp, selling price, stock, images, colors) are optional —

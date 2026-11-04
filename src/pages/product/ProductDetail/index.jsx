@@ -552,35 +552,7 @@ function ProductDetail() {
                   ))}
                 </div>
               )}
-
-              {/* Quantity + CTA */}
-              <div className="pd__buy-row">
-
-
-                <div className="pd__cta-row">
-                  <button className="pd__cta pd__cta--cart" onClick={handleAddToCart}
-                    disabled={displayStock === 0 || alreadyInCart}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" />
-                      <path d="M16 10a4 4 0 01-8 0" />
-                    </svg>
-                    {displayStock === 0 ? 'OUT OF STOCK' : alreadyInCart ? '✓ IN CART' : 'ADD TO CART'}
-                  </button>
-                  <button className="pd__cta pd__cta--buy" onClick={handleBuyNow}
-                    disabled={!canBuyNow || displayStock === 0}
-                    title={!canBuyNow ? 'Enter a serviceable pincode to enable Buy Now' : undefined}
-                    style={{
-                      opacity: canBuyNow && displayStock > 0 ? 1 : 0.45,
-                      cursor: canBuyNow && displayStock > 0 ? 'pointer' : 'not-allowed'
-                    }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                    BUY NOW
-                  </button>
-                </div>
-              </div>
-              {/* ── Pincode delivery check ── */}
+ {/* ── Pincode delivery check ── */}
               <div className="pd__pincode">
                 <p className="pd__pincode-label">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="15" height="15">
@@ -614,6 +586,34 @@ function ProductDetail() {
                   <p className="pd__pincode-hint">Enter pincode to check delivery &amp; enable Buy Now</p>
                 )}
               </div>
+              {/* Quantity + CTA */}
+              <div className="pd__buy-row">
+
+
+                <div className="pd__cta-row">
+                  <button className="pd__cta pd__cta--cart" onClick={handleAddToCart}
+                    disabled={displayStock === 0 || alreadyInCart}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" />
+                      <path d="M16 10a4 4 0 01-8 0" />
+                    </svg>
+                    {displayStock === 0 ? 'OUT OF STOCK' : alreadyInCart ? '✓ IN CART' : 'ADD TO CART'}
+                  </button>
+                  <button className="pd__cta pd__cta--buy" onClick={handleBuyNow}
+                    disabled={!canBuyNow || displayStock === 0}
+                    title={!canBuyNow ? 'Enter a serviceable pincode to enable Buy Now' : undefined}
+                    style={{
+                      opacity: canBuyNow && displayStock > 0 ? 1 : 0.45,
+                      cursor: canBuyNow && displayStock > 0 ? 'pointer' : 'not-allowed'
+                    }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    BUY NOW
+                  </button>
+                </div>
+              </div>
+             
               {/* Trust strip */}
               <div className="pd__trust">
                 {[

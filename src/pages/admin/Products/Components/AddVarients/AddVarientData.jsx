@@ -11,6 +11,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
 import { URL_PRODUCTS_FETCH }      from '../../../../../Config/UrlsConfig';
 import { deleteVariantAction }     from '../../../../../Actions/ProductVariantAction';
 import { MEDIA_BASE }              from '../../../../../Config/UrlsConfig';
@@ -110,21 +111,25 @@ export function useAllVariants() {
 
 // ── Hook: delete a variant ────────────────────────────────────────────────────
 export function useDeleteVariant(onSuccess) {
-  const [deleting, setDeleting] = useState(null); // variant_id being deleted
+  const [deleting, setDeleting] = useState(null); // variant identifier being deleted
 
-  const handleDelete = useCallback(async (variant) => {
-    const vid = variant.variant_id || variant.id;
-    if (!window.confirm(`Delete variant ${vid}?\nThis cannot be undone.`)) return;
-    setDeleting(vid);
+  const executeDelete = useCallback(async (variant) => {
+    if (!variant) return;
+    const vid = variant.variant_id ?? variant.id ?? variant.sku ?? '';
+    const pid = variant.product_id || '';
+    setDeleting(vid || true);
     try {
-      await deleteVariantAction(vid);
-      onSuccess?.();
+      const res = await deleteVariantAction(variant, pid);
+      toast.success(res?.message || 'Variant deleted successfully!', { autoClose: 2600 });
+      onSuccess?.(res);
+      return res;
     } catch (err) {
-      alert(err.message || 'Delete failed');
+      toast.error(err.message || 'Failed to delete variant', { autoClose: 3500 });
+      throw err;
     } finally {
       setDeleting(null);
     }
   }, [onSuccess]);
 
-  return { deleting, handleDelete };
+  return { deleting, executeDelete, handleDelete: executeDelete };
 }

@@ -13,7 +13,9 @@ export default function LeftsideSections({ productId, form, onChange }) {
   };
 
   const handleMrpChange = (e) => {
-    const mrp = e.target.value;
+    let mrp = e.target.value;
+    if (typeof mrp === 'string') mrp = mrp.replace(/[-+eE]/g, '');
+    if (mrp !== '' && Number(mrp) < 0) mrp = '0';
     onChange('mrp', mrp);
     const disc = Number(form.discount_percent || 0);
     const numMrp = Number(mrp || 0);
@@ -21,7 +23,8 @@ export default function LeftsideSections({ productId, form, onChange }) {
   };
 
   const handleDiscountChange = (e) => {
-    const rawVal = e.target.value;
+    let rawVal = e.target.value;
+    if (typeof rawVal === 'string') rawVal = rawVal.replace(/[-+eE]/g, '');
     if (rawVal === '') {
       onChange('discount_percent', '');
       onChange('selling_price', form.mrp || '');
@@ -34,7 +37,10 @@ export default function LeftsideSections({ productId, form, onChange }) {
   };
 
   const handleStockChange = (e) => {
-    onChange('stock', e.target.value);
+    let stock = e.target.value;
+    if (typeof stock === 'string') stock = stock.replace(/[-+eE]/g, '');
+    if (stock !== '' && Number(stock) < 0) stock = '0';
+    onChange('stock', stock);
   };
 
   const statusOptions = STATUS_OPTIONS.map((s) => ({
@@ -73,6 +79,41 @@ export default function LeftsideSections({ productId, form, onChange }) {
                 readOnly
                 value={productId || '—'}
                 className="styled-input styled-input--readonly"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Your SKU ID (Custom identifier, 30–50 characters) */}
+        <div className="apv__row apv__row--full">
+          <div className="apv__field-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+              <label style={{ margin: 0 }}>
+                Your SKU ID
+                <span className="hint-badge">Unique stock code</span>
+              </label>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  color: (form.sku || form.sku_id || '').length >= 45 ? '#dc2626' : '#64748b',
+                }}
+              >
+                {(form.sku || form.sku_id || '').length}/50 chars
+              </span>
+            </div>
+            <div className="input-wrapper">
+              <input
+                type="text"
+                name="sku"
+                placeholder="e.g. VOR-BAG-BLK-001 (optional, up to 50 chars)"
+                maxLength={50}
+                value={form.sku || form.sku_id || ''}
+                onChange={(e) => {
+                  onChange('sku', e.target.value);
+                  onChange('sku_id', e.target.value);
+                }}
+                className="styled-input"
               />
             </div>
           </div>

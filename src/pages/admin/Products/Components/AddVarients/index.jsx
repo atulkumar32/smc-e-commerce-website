@@ -28,6 +28,7 @@ import { toast } from 'react-toastify';
 
 import CommonInput from '../../../../../components/CommonInput';
 import CommonDropdown from '../../../../../components/CommonDropdown';
+import SearchableDropdown from '../../../../../components/SearchableDropdown';
 import { useAllVariants, useDeleteVariant } from './AddVarientData';
 import AddNewVariant from '../AddNewVarient/index.jsx';
 
@@ -95,6 +96,24 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
 
   const targetPid = selectedProduct?.product_id || selectedProduct?.id || '';
 
+  const productDropdownOptions = useMemo(() => {
+    return (products || []).map((p) => {
+      const pid = p.product_id || p.id || '';
+      const title = p.product_name || p.name || 'Unnamed Product';
+      return {
+        value: String(pid),
+        label: `${title} (${pid})`,
+        name: title,
+        id: pid,
+        raw: p,
+      };
+    });
+  }, [products]);
+
+  const targetLabel = selectedProduct
+    ? `${selectedProduct.product_name || selectedProduct.name || ''} (${targetPid})`
+    : '';
+
   return (
     <Dialog
       open={open}
@@ -137,57 +156,67 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
           </button>
         </div>
 
+        {/* Step Indicator Header Strip */}
+        <div className="av-modal-steps-strip">
+          <div className={`step-item ${selectedProduct ? 'is-complete' : 'is-active'}`}>
+            <span className="step-num">{selectedProduct ? <Check size={13} /> : '1'}</span>
+            <span className="step-title">1. Select Master Product</span>
+          </div>
+          <ChevronRight size={15} className="step-arrow" />
+          <div className={`step-item ${selectedProduct ? 'is-active' : 'is-pending'}`}>
+            <span className="step-num">2</span>
+            <span className="step-title">2. Configure Variants &amp; SKU ID</span>
+          </div>
+        </div>
+
         {/* Product Selector Strip */}
         <div className="av-modal-product-strip">
-          <div className="strip-label-wrap">
-            <span className="strip-badge">Target Product</span>
-            <span className="strip-title">Select Master Product:</span>
-          </div>
+          <div className="strip-left-section">
+            <div className="strip-label-wrap">
+              <span className="strip-badge">Target Product</span>
+              <span className="strip-title">Select Master Product:</span>
+            </div>
 
-          <div style={{ flex: 1, maxWidth: 420, minWidth: 260 }}>
-            <Autocomplete
-              size="small"
-              options={products}
-              value={selectedProduct}
-              onChange={(_, val) => setSelectedProduct(val)}
-              getOptionLabel={(o) =>
-                `${o.product_id || o.id} — ${o.product_name || o.name || ''}`
-              }
-              isOptionEqualToValue={(a, b) =>
-                (a.product_id || a.id) === (b.product_id || b.id)
-              }
-              filterOptions={(opts, { inputValue }) => {
-                const q = inputValue.toLowerCase();
-                return opts.filter(
-                  (o) =>
-                    (o.product_name || o.name || '').toLowerCase().includes(q) ||
-                    (o.product_id || '').toLowerCase().includes(q)
-                );
-              }}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  placeholder="Search products by code or title…"
-                  sx={{
-                    '& .MuiInputBase-root': {
-                      height: 40,
-                      borderRadius: '8px',
-                      bgcolor: '#fff',
-                      fontSize: '0.84rem',
-                    },
-                  }}
-                />
-              )}
-            />
+            <div className="strip-dropdown-container">
+              <SearchableDropdown
+                label="Master Product *"
+                placeholder="Search & Select Master Product"
+                searchPlaceholder="Search products by code or title…"
+                options={productDropdownOptions}
+                value={targetPid}
+                selectedLabel={targetLabel}
+                onChange={(_, val, rawOpt) => {
+                  const match =
+                    (products || []).find(
+                      (p) => String(p.product_id || p.id) === String(val)
+                    ) || rawOpt?.raw || null;
+                  setSelectedProduct(match);
+                }}
+                clearable
+                onClear={() => setSelectedProduct(null)}
+                fullWidth
+                height={42}
+              />
+            </div>
           </div>
 
           {selectedProduct && (
             <div className="selected-product-card">
               <span className="prod-dot" />
-              <span className="prod-name">
-                {selectedProduct.product_name || selectedProduct.name}
-              </span>
-              <span className="prod-id">{targetPid}</span>
+              <div className="prod-info-text">
+                <span className="prod-name">
+                  {selectedProduct.product_name || selectedProduct.name}
+                </span>
+                <span className="prod-id">{targetPid}</span>
+              </div>
+              <button
+                type="button"
+                className="btn-switch-product"
+                onClick={() => setSelectedProduct(null)}
+                title="Switch to another master product"
+              >
+                Change
+              </button>
             </div>
           )}
         </div>
@@ -195,46 +224,49 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
         {/* Modal Scrollable Body */}
         <div className="av-modal-body">
           {selectedProduct ? (
-            <AddNewVariant
-              productId={targetPid}
-              onSuccess={handleSuccess}
-              onCancel={handleClose}
-            />
-          ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '60px 20px',
-                textAlign: 'center',
-                background: '#ffffff',
-                border: '2px dashed #cbd5e1',
-                borderRadius: '12px',
-                gap: '12px',
-              }}
-            >
-              <div
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: '12px',
-                  background: '#eff6ff',
-                  color: '#2563eb',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Package size={26} />
+            <div className="av-selected-flow">
+              <div className="av-target-banner">
+                <div className="banner-left">
+                  <span className="step-chip">Step 2: Adding Variants</span>
+                  <span className="banner-title">
+                    Master Product: <strong>{selectedProduct.product_name || selectedProduct.name}</strong>
+                  </span>
+                  <span className="banner-id-pill">ID: {targetPid}</span>
+                </div>
+                <span className="banner-hint">
+                  Configure custom SKU ID, pricing, size, colors, stock &amp; photos below
+                </span>
               </div>
-              <h4 style={{ margin: 0, fontSize: '1rem', color: '#1e293b' }}>
-                No Product Selected
-              </h4>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748b', maxWidth: 380 }}>
-                Please search and select a master product in the bar above to start configuring color variants and pricing.
+
+              <AddNewVariant
+                productId={targetPid}
+                onSuccess={handleSuccess}
+                onCancel={handleClose}
+              />
+            </div>
+          ) : (
+            <div className="av-empty-guide-card">
+              <div className="guide-icon-wrap">
+                <Package size={32} />
+              </div>
+              <h4 className="guide-heading">Step 1: Select a Master Product</h4>
+              <p className="guide-desc">
+                Variants must be linked to an existing master product. Use the searchable dropdown above to select a master product and unlock variant creation with custom SKU ID, colors, sizes, and pricing.
               </p>
+              <div className="guide-hints-row">
+                <div className="hint-item">
+                  <span className="hint-num">1</span>
+                  <span className="hint-txt">Search and pick the master product from catalog</span>
+                </div>
+                <div className="hint-item">
+                  <span className="hint-num">2</span>
+                  <span className="hint-txt">Enter custom SKU ID (up to 50 characters)</span>
+                </div>
+                <div className="hint-item">
+                  <span className="hint-num">3</span>
+                  <span className="hint-txt">Set color photos, prices, inventory, then save</span>
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -632,11 +664,7 @@ function VariantsTable({
                           type="button"
                           className="action-btn-del"
                           disabled={isDeleting}
-                          onClick={() => {
-                            if (window.confirm(`Delete variant "${v.color_name} - ${v.size}" (${displayVid})?`)) {
-                              onDelete(v);
-                            }
-                          }}
+                          onClick={() => onDelete(v)}
                         >
                           {isDeleting ? (
                             <RefreshCw size={14} className="is-spinning" />
@@ -708,10 +736,33 @@ export default function AddVarientsPage() {
     refetch();
   };
 
-  const { deleting, handleDelete } = useDeleteVariant(() => {
-    toast.success('🗑️ Variant deleted successfully', { autoClose: 2500 });
+  const [deleteConfirmModal, setDeleteConfirmModal] = useState({
+    open: false,
+    variant: null,
+  });
+
+  const { deleting, executeDelete } = useDeleteVariant(() => {
     refetch();
   });
+
+  const handleOpenDeleteConfirm = (variant) => {
+    setDeleteConfirmModal({ open: true, variant });
+  };
+
+  const handleCloseDeleteConfirm = () => {
+    if (deleting) return;
+    setDeleteConfirmModal({ open: false, variant: null });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirmModal.variant) return;
+    try {
+      await executeDelete(deleteConfirmModal.variant);
+      setDeleteConfirmModal({ open: false, variant: null });
+    } catch {
+      // Toast error already emitted in executeDelete
+    }
+  };
 
   return (
     <div className="av" >
@@ -805,7 +856,7 @@ export default function AddVarientsPage() {
         onProductFilterChange={setProductFilter}
         onRefresh={refetch}
         deleting={deleting}
-        onDelete={handleDelete}
+        onDelete={handleOpenDeleteConfirm}
       />
 
       {/* ── Add Variant Modal ── */}
@@ -818,6 +869,103 @@ export default function AddVarientsPage() {
           defaultProductId={defaultPid}
         />
       )}
+
+      {/* ── Dialog: Confirm Variant Deletion Modal (Luxury Danger Modal) ── */}
+      <Dialog
+        open={deleteConfirmModal.open}
+        onClose={handleCloseDeleteConfirm}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            border: '1px solid #fecaca',
+            boxShadow: '0 25px 60px -12px rgba(220, 38, 38, 0.25)',
+            p: 1.5,
+            bgcolor: '#ffffff',
+          },
+        }}
+      >
+        <div className="av-delete-confirm-box">
+          <div className="del-icon-wrap">
+            <Trash2 size={24} />
+          </div>
+
+          <h3 className="del-modal-title">Delete Product Variant?</h3>
+          <p className="del-modal-desc">
+            Are you sure you want to delete this variant? Stock inventory, photos, and SKU details will be removed from the catalog.
+          </p>
+
+          {/* Variant Preview Box */}
+          {deleteConfirmModal.variant && (
+            <div className="del-variant-preview">
+              {deleteConfirmModal.variant.color_hex && (
+                <span
+                  className="preview-color-dot"
+                  style={{ backgroundColor: deleteConfirmModal.variant.color_hex }}
+                />
+              )}
+              <div className="preview-meta">
+                <span className="preview-name">
+                  {deleteConfirmModal.variant.color_name || 'Variant'}{' '}
+                  {deleteConfirmModal.variant.size ? `• ${deleteConfirmModal.variant.size}` : ''}
+                </span>
+                <div className="preview-badges">
+                  <span className="preview-badge-id">
+                    #{deleteConfirmModal.variant.variant_id || deleteConfirmModal.variant.id || 'N/A'}
+                  </span>
+                  {deleteConfirmModal.variant.product_id && (
+                    <span className="preview-badge-pid">
+                      Product: #{deleteConfirmModal.variant.product_id}
+                    </span>
+                  )}
+                  {(deleteConfirmModal.variant.sku || deleteConfirmModal.variant.sku_id) && (
+                    <span className="preview-badge-sku">
+                      SKU: {deleteConfirmModal.variant.sku || deleteConfirmModal.variant.sku_id}
+                    </span>
+                  )}
+                  <span className="preview-stock-txt">
+                    Stock: {deleteConfirmModal.variant.stock ?? 0} units
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <span className="del-warning-tag">
+            ⚠️ This action cannot be undone.
+          </span>
+
+          <div className="del-actions-row">
+            <button
+              type="button"
+              className="btn-cancel-del"
+              onClick={handleCloseDeleteConfirm}
+              disabled={Boolean(deleting)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn-confirm-del"
+              onClick={handleConfirmDelete}
+              disabled={Boolean(deleting)}
+            >
+              {deleting ? (
+                <>
+                  <RefreshCw size={15} className="is-spinning" />
+                  <span>Deleting…</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 size={15} />
+                  <span>Delete Variant</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

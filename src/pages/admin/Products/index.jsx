@@ -49,6 +49,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { Trash2, AlertTriangle, Package, Edit, Search } from 'lucide-react';
 
 // ── Common Components ─────────────────────────────────────────────────────────
+import { toast } from 'react-toastify';
 import CommonInput from '../../../components/CommonInput';
 import CommonDropdown from '../../../components/CommonDropdown';
 
@@ -1481,7 +1482,7 @@ function ProductsPage() {
     setDeleteVariantDialog((prev) => ({ ...prev, isDeleting: true }));
 
     try {
-      await deleteVariantAction(vid, expandedId);
+      await deleteVariantAction(deleteVariantDialog.variant, expandedId);
 
       // Optimistically update variantsCache
       if (expandedId) {
@@ -1497,9 +1498,11 @@ function ProductsPage() {
         });
       }
 
+      toast.success('Variant deleted successfully');
       showSnack('Variant deleted successfully');
       setDeleteVariantDialog({ open: false, variant: null, isDeleting: false });
     } catch (err) {
+      toast.error(err.message || 'Failed to delete variant');
       showSnack(err.message || 'Failed to delete variant', 'error');
       setDeleteVariantDialog((prev) => ({ ...prev, isDeleting: false }));
     }

@@ -14,7 +14,9 @@ import {
   Info,
 } from 'lucide-react';
 import CommonDropdown from '../../../../../components/CommonDropdown';
+import SearchableDropdown from '../../../../../components/SearchableDropdown';
 import useAddNewProduct from './useAddNewProduct';
+import { preventNegativeInput, preventNegativePaste } from '../../../../../utils/validators';
 import {
   BRAND_OPTIONS, GENDER_OPTIONS, MATERIAL_OPTIONS, PATTERN_OPTIONS, CHARACTER_OPTIONS,
   CLASS_OPTIONS, BACKPACK_STYLE_OPTIONS, BAG_CAPACITY_OPTIONS,
@@ -116,16 +118,19 @@ function AddNewProduct({ editingProduct = null, onSuccess, onCancel }) {
                   error={errors.brand}
                 />
 
-                <CommonDropdown
+                <SearchableDropdown
                   label="Category *"
                   fullWidth
                   height={40}
+                  alignWithLabel
                   options={categories}
                   value={form.categoryId || ''}
+                  selectedLabel={form.categoryName || ''}
                   onChange={handleCategoryChange}
-                  placeholder={categoriesLoading ? 'Loading categories…' : 'Select store category'}
+                  placeholder={categoriesLoading ? 'Loading categories…' : 'Please Select Category'}
+                  searchPlaceholder="Search..."
                   error={errors.categoryId}
-                  searchable={categories && categories.length > 5}
+                  loading={categoriesLoading}
                 />
               </div>
 
@@ -136,8 +141,13 @@ function AddNewProduct({ editingProduct = null, onSuccess, onCancel }) {
                   size="small"
                   type="number"
                   placeholder="e.g. 18"
-                  value={form.gst || ''}
+                  value={form.gst ?? ''}
                   onChange={handleChange('gst')}
+                  onKeyDown={preventNegativeInput}
+                  onPaste={preventNegativePaste}
+                  inputProps={{ min: 0 }}
+                  error={!!errors.gst}
+                  helperText={errors.gst}
                 />
                 <CommonDropdown
                   label="Gender Target"

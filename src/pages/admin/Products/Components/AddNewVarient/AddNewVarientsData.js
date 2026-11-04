@@ -22,6 +22,8 @@ export const VARIANT_IMAGE_ACCEPT = '.jpg,.jpeg,.png,image/jpeg,image/png';
  * discount_percent triggers auto-calculation of selling_price.
  */
 export const emptyVariantForm = {
+  sku:              '',
+  sku_id:           '',
   color_name:       '',
   color_hex:        '#1976d2',
   size:             '',
