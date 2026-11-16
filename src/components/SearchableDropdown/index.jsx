@@ -32,6 +32,8 @@ export default function SearchableDropdown({
   triggerStyle = {},
   menuStyle = {},
   required = false,
+  renderOption,
+  renderSelected,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,9 +94,13 @@ export default function SearchableDropdown({
   const filteredOptions = useMemo(() => {
     if (!searchQuery.trim()) return normalizedOptions;
     const q = searchQuery.toLowerCase().trim();
-    return normalizedOptions.filter((opt) =>
-      opt.label.toLowerCase().includes(q)
-    );
+    return normalizedOptions.filter((opt) => {
+      const labelMatch = opt.label.toLowerCase().includes(q);
+      const hexMatch = opt.raw?.hex && String(opt.raw.hex).toLowerCase().includes(q);
+      const codeMatch = opt.raw?.code && String(opt.raw.code).toLowerCase().includes(q);
+      const nameMatch = opt.raw?.name && String(opt.raw.name).toLowerCase().includes(q);
+      return labelMatch || hexMatch || codeMatch || nameMatch;
+    });
   }, [normalizedOptions, searchQuery]);
 
   // Click outside to close
@@ -256,9 +262,30 @@ export default function SearchableDropdown({
           className={`searchable-dropdown-text ${
             isPlaceholder ? 'is-placeholder' : ''
           }`}
-          title={displayText}
+          title={typeof displayText === 'string' ? displayText : ''}
         >
-          {loading ? 'Loading…' : displayText}
+          {loading ? (
+            'Loading…'
+          ) : renderSelected && selectedOption ? (
+            renderSelected(selectedOption)
+          ) : selectedOption && selectedOption.raw?.hex ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', verticalAlign: 'middle' }}>
+              <span
+                style={{
+                  width: 13,
+                  height: 13,
+                  borderRadius: '50%',
+                  backgroundColor: selectedOption.raw.hex,
+                  border: '1px solid rgba(0,0,0,0.18)',
+                  display: 'inline-block',
+                  flexShrink: 0,
+                }}
+              />
+              <span>{displayText}</span>
+            </span>
+          ) : (
+            displayText
+          )}
         </span>
 
         {/* Action icons / Caret */}
@@ -331,7 +358,41 @@ export default function SearchableDropdown({
                     }}
                     onMouseEnter={() => setHighlightedIndex(index)}
                   >
-                    <span className="option-label">{opt.label}</span>
+                    {renderOption ? (
+                      renderOption(opt, isSelected)
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                        {opt.raw?.hex && (
+                          <span
+                            style={{
+                              width: 14,
+                              height: 14,
+                              borderRadius: '50%',
+                              backgroundColor: opt.raw.hex,
+                              border: '1px solid rgba(0,0,0,0.18)',
+                              display: 'inline-block',
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                        <span className="option-label">{opt.label}</span>
+                        {opt.raw?.hex && (
+                          <span
+                            style={{
+                              marginLeft: 'auto',
+                              fontSize: '0.72rem',
+                              fontFamily: 'monospace',
+                              color: '#64748b',
+                              background: '#f1f5f9',
+                              padding: '1px 5px',
+                              borderRadius: '4px',
+                            }}
+                          >
+                            {opt.raw.hex}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {isSelected && (
                       <span className="option-check">
                         <Check size={15} />

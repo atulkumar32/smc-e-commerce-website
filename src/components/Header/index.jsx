@@ -99,6 +99,12 @@ export default function Header() {
   const { openDrawer } = useCartDrawer();
   const { isInstallable, isInstalled, promptInstall } = usePWA();
 
+  const isHomePage =
+    location.pathname === '/' ||
+    location.pathname === '/home' ||
+    location.pathname === '/uat/' ||
+    location.pathname === '/uat';
+
   const [query,          setQuery]          = useState('');
   const [mobileOpen,     setMobileOpen]     = useState(false);
   const [authTick,       setAuthTick]       = useState(0);
@@ -312,7 +318,7 @@ export default function Header() {
               <span className="lbl">{isAuthenticated ? userDisplayName : 'Login'}</span>
             </NavLink>
 
-            {isInstallable && !isInstalled && (
+            {isInstallable && !isInstalled && isHomePage && (
               <button
                 type="button"
                 className="v-hdr-act v-hdr-act--install"
@@ -485,7 +491,7 @@ export default function Header() {
           <CartIcon />
           <span>Cart {totalItems > 0 ? `(${totalItems})` : ''}</span>
         </NavLink>
-        {isInstallable && !isInstalled && (
+        {isInstallable && !isInstalled && isHomePage && (
           <button
             type="button"
             className="v-drawer__link"

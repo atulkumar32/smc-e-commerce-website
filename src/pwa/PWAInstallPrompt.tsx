@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { usePWA } from './usePWA';
 import { Download, X, Share } from 'lucide-react';
 import './PWA.scss';
@@ -6,6 +7,13 @@ import './PWA.scss';
 const TOTAL_COUNTDOWN_SECONDS = 10;
 
 export const PWAInstallPrompt: React.FC = () => {
+  const location = useLocation();
+  const isHomePage =
+    location.pathname === '/' ||
+    location.pathname === '/home' ||
+    location.pathname === '/uat/' ||
+    location.pathname === '/uat';
+
   const { isInstallable, isInstalled, isIOS, promptInstall, dismissInstallPrompt } = usePWA();
   const [isMinimized, setIsMinimized] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(TOTAL_COUNTDOWN_SECONDS);
@@ -16,7 +24,7 @@ export const PWAInstallPrompt: React.FC = () => {
 
   // 10-second auto-close countdown timer
   useEffect(() => {
-    if (!isInstallable || isInstalled || isMinimized) {
+    if (!isHomePage || !isInstallable || isInstalled || isMinimized) {
       if (timerRef.current) clearInterval(timerRef.current);
       return;
     }
@@ -42,7 +50,7 @@ export const PWAInstallPrompt: React.FC = () => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isInstallable, isInstalled, isMinimized, isPaused]);
+  }, [isHomePage, isInstallable, isInstalled, isMinimized, isPaused]);
 
   // Listen for browser notice request
   useEffect(() => {
@@ -51,7 +59,7 @@ export const PWAInstallPrompt: React.FC = () => {
     return () => window.removeEventListener('pwa:show-browser-notice', handleBrowserNotice);
   }, []);
 
-  if (!isInstallable || isInstalled) {
+  if (!isHomePage || !isInstallable || isInstalled) {
     return null;
   }
 

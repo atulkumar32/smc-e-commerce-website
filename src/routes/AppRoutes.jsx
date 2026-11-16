@@ -67,7 +67,7 @@ function AppRoutes() {
       {UserRoutes()}
 
       {/* ── Upcoming / Coming Soon — standalone, no header/footer ── */}
-      <Route path="/" element={<UpcomingPage />} />
+      <Route path="/upcoming" element={<UpcomingPage />} />
 
       {/* ── Payment pages — standalone, no header/footer ── */}
       <Route path="/payment/loading" element={<PaymentLoadingPage />} />
@@ -77,8 +77,10 @@ function AppRoutes() {
       {/* ── Store (public) — all pages with Header + Footer ── */}
       <Route element={<StoreLayout />}>
 
+        <Route path="/" element={<HomePage />} />
         <Route path="/home" element={<HomePage />} />
         <Route path="/uat/" element={<HomePage />} />
+        <Route path="/uat" element={<HomePage />} />
 
         {/* Info pages */}
         <Route path="/about" element={<AboutPage />} />

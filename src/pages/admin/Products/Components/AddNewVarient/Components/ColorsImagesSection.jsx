@@ -9,8 +9,10 @@ import {
   X,
   Star,
 } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { VARIANT_IMAGE_MAX } from '../AddNewVarientsData';
 import { URL_GET_VARIANT_COLORS } from '../../../../../../Config/UrlsConfig';
+import SearchableDropdown from '../../../../../../components/SearchableDropdown';
 
 // ── Fetch colours from API ────────────────────────────────────────────────────
 function useVariantColors() {
@@ -26,7 +28,16 @@ function useVariantColors() {
       .then((data) => {
         if (cancelled) return;
         const list = Array.isArray(data.data) ? data.data : [];
-        setColors(list.map((c) => ({ id: c.id, label: c.name, hex: c.code })));
+        setColors(
+          list.map((c) => ({
+            id: c.id,
+            value: String(c.id),
+            label: c.name,
+            name: c.name,
+            hex: c.code,
+            code: c.code,
+          }))
+        );
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Failed to load colours');
@@ -223,7 +234,7 @@ export default function ColorsImagesSection({ selectedColors, onColorsChange }) 
 
     const alreadyAdded = selectedColors.some((c) => String(c.id) === String(chosen.id));
     if (alreadyAdded) {
-      alert(`"${chosen.label}" is already added to this variant.`);
+      toast.warning(`"${chosen.label}" is already added to this variant.`);
       return;
     }
 
@@ -273,35 +284,21 @@ export default function ColorsImagesSection({ selectedColors, onColorsChange }) 
           </div>
         )}
 
-        {/* Color Selector Bar */}
+        {/* Color Selector Bar with Searchable Dropdown */}
         <div className="apv__color-picker-bar">
           <div className="color-select-wrap">
-            <select
+            <SearchableDropdown
+              label="Select Color"
+              options={colorOptions}
               value={selectedColorId}
-              onChange={(e) => setSelectedColorId(e.target.value)}
+              onChange={(e, val) => setSelectedColorId(val)}
+              placeholder={colorsLoading ? 'Loading colour palette…' : 'Please Select Color'}
+              searchPlaceholder="Search colors by name or hex…"
               disabled={colorsLoading}
-              style={{
-                width: '100%',
-                height: 40,
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                padding: '0 12px',
-                fontSize: '0.86rem',
-                fontFamily: 'inherit',
-                color: selectedColorId ? '#0f172a' : '#64748b',
-                background: '#ffffff',
-                outline: 'none',
-              }}
-            >
-              <option value="">
-                {colorsLoading ? 'Loading colour palette…' : '— Choose a Color to Add —'}
-              </option>
-              {colorOptions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label} ({c.hex})
-                </option>
-              ))}
-            </select>
+              clearable
+              fullWidth
+              height={40}
+            />
           </div>
 
           <button
