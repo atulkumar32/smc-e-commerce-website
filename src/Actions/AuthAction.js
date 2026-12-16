@@ -8,10 +8,10 @@ export const adminLoginAction = async ({ email, password }) => {
   });
 
   const text = await response.text();
-  console.log("📥 Raw response text:", text);
+  // console.log("📥 Raw response text:", text);
 
   const data = text ? JSON.parse(text) : {};
-  console.log("📦 Parsed API data:", data);
+  // console.log("📦 Parsed API data:", data);
 
   if (!response.ok || data.status === false) {
     throw new Error(data.message || 'Invalid credentials');
@@ -32,7 +32,7 @@ export const userLoginAction = async ({ email, password }) => {
   try {
     data = text ? JSON.parse(text) : {};
   } catch (err) {
-    console.error('[userLoginAction] JSON parse error:', err, 'Raw text:', text);
+    // console.error('[userLoginAction] JSON parse error:', err, 'Raw text:', text);
   }
 
   if (

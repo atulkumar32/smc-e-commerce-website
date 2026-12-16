@@ -331,37 +331,62 @@ function ProductDetail() {
             {/* ── LEFT: sticky image mosaic ── */}
             <div className="pd__left">
               <div className="pd__mosaic">
-                {displayGallery.map((src, i) => {
-                  const isSpan2 = displayGallery.length === 1 || (displayGallery.length === 3 && i === 0);
-                  return (
-                    <div
-                      key={`${selectedVariant?.variantId ?? 'base'}-${i}`}
-                      className={`pd__mosaic-cell${isSpan2 ? ' pd__mosaic-cell--span-2' : ''}`}
-                    >
-                      <ZoomThumb
-                        src={src}
-                        alt={`${toTitleCase(product.name)} ${i + 1}`}
-                        cellIndex={i}
-                        onHover={setZoomData}
-                        onLeave={() => setZoomData(null)}
-                        onOpenLightbox={() => setLightbox({ index: i })}
-                      />
-                      {/* Lens square on the hovered thumb */}
-                      {zoomData?.cellIndex === i && (
-                        <div
-                          className="pd__lens"
-                          style={{
-                            width: `${zoomData.lensW}px`,
-                            height: `${zoomData.lensH}px`,
-                            left: `${zoomData.lx}px`,
-                            top: `${zoomData.ly}px`,
-                          }}
-                          aria-hidden="true"
+                {displayGallery.length > 0 ? (
+                  displayGallery.map((src, i) => {
+                    const isSpan2 = displayGallery.length === 1 || (displayGallery.length === 3 && i === 0);
+                    return (
+                      <div
+                        key={`${selectedVariant?.variantId ?? 'base'}-${i}`}
+                        className={`pd__mosaic-cell${isSpan2 ? ' pd__mosaic-cell--span-2' : ''}`}
+                      >
+                        <ZoomThumb
+                          src={src}
+                          alt={`${toTitleCase(product.name)} ${i + 1}`}
+                          cellIndex={i}
+                          onHover={setZoomData}
+                          onLeave={() => setZoomData(null)}
+                          onOpenLightbox={() => setLightbox({ index: i })}
                         />
-                      )}
-                    </div>
-                  );
-                })}
+                        {/* Lens square on the hovered thumb */}
+                        {zoomData?.cellIndex === i && (
+                          <div
+                            className="pd__lens"
+                            style={{
+                              width: `${zoomData.lensW}px`,
+                              height: `${zoomData.lensH}px`,
+                              left: `${zoomData.lx}px`,
+                              top: `${zoomData.ly}px`,
+                            }}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div
+                    className="pd__mosaic-cell pd__mosaic-cell--span-2"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minHeight: 360,
+                      background: '#f8fafc',
+                      color: '#64748b',
+                      gap: 10,
+                      border: '1px dashed #cbd5e1',
+                      borderRadius: 12,
+                    }}
+                  >
+                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
+                      <path d="M6 8h12l-1 13H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+                    </svg>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
+                      No product images uploaded yet
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

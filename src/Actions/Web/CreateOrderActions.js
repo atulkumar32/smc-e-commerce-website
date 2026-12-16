@@ -7,7 +7,7 @@ import { WEB_URLS } from "../../Config/UrlsConfig";
  */
 export async function createOrderOnline(payload) {
 
-console.log("WEB_URLS.PAYMENT_API : ",WEB_URLS.PAYMENT_API);
+// console.log("WEB_URLS.PAYMENT_API : ",WEB_URLS.PAYMENT_API);
   try {
     const response = await fetch(WEB_URLS.PAYMENT_API, {
       method: 'POST',
@@ -24,7 +24,7 @@ console.log("WEB_URLS.PAYMENT_API : ",WEB_URLS.PAYMENT_API);
       result = { message: 'Invalid JSON response from server' };
     }
 
-    console.log('📥 Server Response:', { status: response.status, body: result });
+    // console.log('📥 Server Response:', { status: response.status, body: result });
 
     if (!response.ok) {
       throw new Error(result?.message || `Server error: ${response.status}`);
@@ -32,7 +32,7 @@ console.log("WEB_URLS.PAYMENT_API : ",WEB_URLS.PAYMENT_API);
 
     return result;
   } catch (error) {
-    console.error('❌ createOrderOnline failed:', error);
+    // console.error('❌ createOrderOnline failed:', error);
     throw error;
   }
 }

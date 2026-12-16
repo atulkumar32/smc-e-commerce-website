@@ -352,7 +352,7 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
 
     try {
       const result = await createVariantsBulkAction(productId, staged);
-      console.log('✅ [Variants] Bulk save success:', result);
+      // console.log('✅ [Variants] Bulk save success:', result);
       setStaged([]);
 
       // Refresh saved variants
@@ -361,7 +361,7 @@ function AddNewVariant({ productId, editingVariant = null, onSuccess, onCancel }
 
       onSuccess?.(result);
     } catch (err) {
-      console.error('❌ [Variants] Bulk save failed:', err.message);
+      // console.error('❌ [Variants] Bulk save failed:', err.message);
       setSubmitError(err.message || 'Failed to save variants');
     } finally {
       setSaving(false);

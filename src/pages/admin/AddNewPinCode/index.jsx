@@ -1271,7 +1271,7 @@ function AddNewPinCodePage() {
                                                                 size="small"
                                                                 color="error"
                                                                 onClick={() => {
-                                                                    console.log('[Pincode] Delete:', entry.pincode);
+                                                                    // console.log('[Pincode] Delete:', entry.pincode);
                                                                     setSnack({
                                                                         open: true,
                                                                         msg: `Pincode ${entry.pincode} deleted`,

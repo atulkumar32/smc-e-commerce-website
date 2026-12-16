@@ -73,8 +73,8 @@ export function usePWA() {
       const until = Date.now() + days * 24 * 60 * 60 * 1000;
       localStorage.setItem(DISMISS_KEY, until.toString());
       setIsInstallable(false);
-    } catch (e) {
-      console.warn('[PWA] Storage error:', e);
+    } catch {
+      // console.warn('[PWA] Storage error:', e);
     }
   }, []);
 
@@ -90,7 +90,7 @@ export function usePWA() {
 
     const promptEvent = deferredPrompt || (typeof window !== 'undefined' ? window.deferredPwaPrompt : null);
     if (!promptEvent) {
-      console.log('[PWA] No active install prompt event found. Directing to browser search bar.');
+      // console.log('[PWA] No active install prompt event found. Directing to browser search bar.');
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('pwa:show-browser-notice'));
       }
@@ -100,7 +100,7 @@ export function usePWA() {
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
-      console.log('[PWA] User choice outcome:', choice.outcome);
+      // console.log('[PWA] User choice outcome:', choice.outcome);
 
       if (choice.outcome === 'accepted') {
         setIsInstalled(true);
@@ -112,8 +112,8 @@ export function usePWA() {
       if (typeof window !== 'undefined') {
         window.deferredPwaPrompt = null;
       }
-    } catch (err) {
-      console.warn('[PWA] Install prompt error:', err);
+    } catch {
+      // console.warn('[PWA] Install prompt error:', err);
     }
   }, [deferredPrompt, isIOS, dismissInstallPrompt]);
 
@@ -151,14 +151,14 @@ export function usePWA() {
     if ('serviceWorker' in navigator && (typeof process === 'undefined' || process.env?.NODE_ENV !== 'test')) {
       navigator.serviceWorker.ready
         .then((registration) => {
-          console.log('[PWA] Active Service Worker scope ready:', registration.scope);
+          // console.log('[PWA] Active Service Worker scope ready:', registration.scope);
 
           registration.addEventListener('updatefound', () => {
             const newWorker = registration.installing;
             if (newWorker) {
               newWorker.addEventListener('statechange', () => {
                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  console.log('[PWA] New version ready for activation.');
+                  // console.log('[PWA] New version ready for activation.');
                   setUpdateAvailable(true);
                   setWaitingWorker(newWorker);
                 }
@@ -171,8 +171,8 @@ export function usePWA() {
             setWaitingWorker(registration.waiting);
           }
         })
-        .catch((err) => {
-          console.warn('[PWA] Service Worker ready error:', err);
+        .catch(() => {
+          // console.warn('[PWA] Service Worker ready error:', err);
         });
 
       let refreshing = false;
@@ -186,6 +186,10 @@ export function usePWA() {
 
     // 2. Handle beforeinstallprompt Event & Custom pwa:install-ready
     const handleBeforeInstallPrompt = (e: Event) => {
+      const homePaths = ['/', '/home', '/uat', '/uat/'];
+      if (!homePaths.includes(window.location.pathname)) {
+        return;
+      }
       e.preventDefault();
       const pwaEvent = e as BeforeInstallPromptEvent;
       setDeferredPrompt(pwaEvent);
@@ -217,7 +221,7 @@ export function usePWA() {
 
     // 3. Handle appinstalled Event
     const handleAppInstalled = () => {
-      console.log('[PWA] Shree Mahaveer Collections successfully installed.');
+      // console.log('[PWA] Shree Mahaveer Collections successfully installed.');
       setIsInstalled(true);
       setIsInstallable(false);
       setDeferredPrompt(null);

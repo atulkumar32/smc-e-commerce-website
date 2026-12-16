@@ -45,34 +45,34 @@ export function apiDebug(step, data) {
 
   const label = `${PREFIX} ${step}`;
   if (data === undefined) {
-    console.log(label);
+    // console.log(label);
     return;
   }
 
-  console.groupCollapsed(label);
+  // console.groupCollapsed(label);
   if (typeof data === 'object' && data !== null) {
-    console.log(sanitizePayloadForLog(data));
+    // console.log(sanitizePayloadForLog(data));
   } else {
-    console.log(data);
+    // console.log(data);
   }
-  console.groupEnd();
+  // console.groupEnd();
 }
 
 export function apiDebugError(step, error, extra = {}) {
   if (!isDebugEnabled) return;
 
-  console.groupCollapsed(`${PREFIX} ❌ ${step}`);
-  console.error('Message:', error?.message || error);
-  if (error?.stack) console.error('Stack:', error.stack);
+  // console.groupCollapsed(`${PREFIX} ❌ ${step}`);
+  // console.error('Message:', error?.message || error);
+  // if (error?.stack) console.error('Stack:', error.stack);
   if (Object.keys(extra).length) {
-    console.log('Context:', sanitizePayloadForLog(extra));
+    // console.log('Context:', sanitizePayloadForLog(extra));
   }
-  console.groupEnd();
+  // console.groupEnd();
 }
 
 export function apiDebugTable(step, rows) {
   if (!isDebugEnabled || !rows?.length) return;
-  console.groupCollapsed(`${PREFIX} ${step}`);
-  console.table(rows);
-  console.groupEnd();
+  // console.groupCollapsed(`${PREFIX} ${step}`);
+  // console.table(rows);
+  // console.groupEnd();
 }

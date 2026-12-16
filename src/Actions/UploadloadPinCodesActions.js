@@ -20,12 +20,12 @@ import {
 // ── Shared response parser ────────────────────────────────────────────────────
 async function parseResponse(res, tag) {
   const text = await res.text();
-  console.group(`📨 [${tag}] Response — HTTP ${res.status}`);
-  console.log(text.slice(0, 600));
-  console.groupEnd();
+  // console.group(`📨 [${tag}] Response — HTTP ${res.status}`);
+  // console.log(text.slice(0, 600));
+  // console.groupEnd();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) {
-    console.warn(`[${tag}] JSON parse failed:`, e.message);
+    // console.warn(`[${tag}] JSON parse failed:`, e.message);
   }
   return { data, ok: res.ok };
 }
@@ -44,9 +44,9 @@ export const fetchPincodeListAction = async ({
 
   const url = `${URL_GET_PINCODE_LIST}?${params.toString()}`;
 
-  console.group('📡 [GetPincodeList] GET');
-  console.log('URL:', url);
-  console.groupEnd();
+  // console.group('📡 [GetPincodeList] GET');
+  // console.log('URL:', url);
+  // console.groupEnd();
 
   const res          = await fetch(url, { method: 'GET' });
   const { data, ok } = await parseResponse(res, 'GetPincodeList');
@@ -54,7 +54,7 @@ export const fetchPincodeListAction = async ({
   if (!ok) throw new Error(data.message || `HTTP ${res.status}`);
 
   const list = Array.isArray(data.data) ? data.data : [];
-  console.log(`✅ [GetPincodeList] ${list.length} records | total=${data.total_records}`);
+  // console.log(`✅ [GetPincodeList] ${list.length} records | total=${data.total_records}`);
 
   return {
     pincodes:      list,
@@ -78,10 +78,10 @@ export const savePincodeAction = async (form) => {
     notes:                   String(form.notes  || '').trim(),
   };
 
-  console.group('📡 [SavePincode] POST');
-  console.log('URL     :', URL_SAVE_PINCODE);
-  console.log('payload :', JSON.stringify(payload, null, 2));
-  console.groupEnd();
+  // console.group('📡 [SavePincode] POST');
+  // console.log('URL     :', URL_SAVE_PINCODE);
+  // console.log('payload :', JSON.stringify(payload, null, 2));
+  // console.groupEnd();
 
   const res          = await fetch(URL_SAVE_PINCODE, {
     method: 'POST',
@@ -93,7 +93,7 @@ export const savePincodeAction = async (form) => {
   if (!ok || data.status === false)
     throw new Error(data.message || `HTTP ${res.status}`);
 
-  console.log('✅ [SavePincode]', data);
+  // console.log('✅ [SavePincode]', data);
   return data;
 };
 
@@ -106,10 +106,10 @@ export const checkPincodeAction = async (pincode) => {
 
   const url = `${URL_CHECK_PINCODE}?pincode=${encodeURIComponent(pincode.trim())}`;
 
-  console.group('📡 [CheckPincode] GET');
-  console.log('URL     :', url);
-  console.log('pincode :', pincode);
-  console.groupEnd();
+  // console.group('📡 [CheckPincode] GET');
+  // console.log('URL     :', url);
+  // console.log('pincode :', pincode);
+  // console.groupEnd();
 
   try {
     const res          = await fetch(url, { method: 'GET' });
@@ -119,10 +119,10 @@ export const checkPincodeAction = async (pincode) => {
     const available = data.status === true
       && (d.status === 'serviceable' || String(data.message || '').toLowerCase().includes('available'));
 
-    console.log(available
-      ? `✅ [CheckPincode] Serviceable — ${d.city}, ${d.state} | ₹${d.delivery_charge} | ${d.estimated_delivery_time}`
-      : `❌ [CheckPincode] Not serviceable — ${data.message}`
-    );
+    // console.log(available
+      // ? `✅ [CheckPincode] Serviceable — ${d.city}, ${d.state} | ₹${d.delivery_charge} | ${d.estimated_delivery_time}`
+      // : `❌ [CheckPincode] Not serviceable — ${data.message}`
+    // );
 
     return {
       available,
@@ -135,7 +135,7 @@ export const checkPincodeAction = async (pincode) => {
       notes:             d.notes              || '',
     };
   } catch (err) {
-    console.error('❌ [CheckPincode] Network error:', err.message);
+    // console.error('❌ [CheckPincode] Network error:', err.message);
     return { available: false, message: 'Unable to check pincode. Please try again.', data: null };
   }
 };
@@ -148,10 +148,10 @@ export const bulkUploadPincodesAction = async (file) => {
   const formData = new FormData();
   formData.append('file', file, file.name);
 
-  console.group('📡 [BulkUploadPincodes] POST');
-  console.log('URL      :', URL_BULK_UPLOAD_PINCODES);
-  console.log('file     :', file.name, `(${(file.size / 1024).toFixed(1)} KB, ${file.type})`);
-  console.groupEnd();
+  // console.group('📡 [BulkUploadPincodes] POST');
+  // console.log('URL      :', URL_BULK_UPLOAD_PINCODES);
+  // console.log('file     :', file.name, `(${(file.size / 1024).toFixed(1)} KB, ${file.type})`);
+  // console.groupEnd();
 
   const res = await fetch(URL_BULK_UPLOAD_PINCODES, {
     method: 'POST',
@@ -160,19 +160,19 @@ export const bulkUploadPincodesAction = async (file) => {
   });
 
   const text = await res.text();
-  console.group('📨 [BulkUploadPincodes] Response — HTTP', res.status);
-  console.log(text.slice(0, 600));
-  console.groupEnd();
+  // console.group('📨 [BulkUploadPincodes] Response — HTTP', res.status);
+  // console.log(text.slice(0, 600));
+  // console.groupEnd();
 
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) {
-    console.warn('[BulkUploadPincodes] JSON parse failed:', e.message);
+    // console.warn('[BulkUploadPincodes] JSON parse failed:', e.message);
   }
 
   if (!res.ok || data.status === false)
     throw new Error(data.message || `HTTP ${res.status}`);
 
-  console.log('✅ [BulkUploadPincodes]', data);
+  // console.log('✅ [BulkUploadPincodes]', data);
   return data;
   // Expected response: { status: true, message: "...", inserted: N, failed: N, errors: [] }
 };

@@ -60,7 +60,7 @@ async function trimCache(cacheName, maxItems) {
       await trimCache(cacheName, maxItems);
     }
   } catch (err) {
-    console.warn('[PWA SW] Cache trim error:', err);
+    // console.warn('[PWA SW] Cache trim error:', err);
   }
 }
 
@@ -70,12 +70,12 @@ async function trimCache(cacheName, maxItems) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      console.log('[PWA SW] Installing Shree Mahaveer Collections Service Worker version:', VERSION);
+      // console.log('[PWA SW] Installing Shree Mahaveer Collections Service Worker version:', VERSION);
       const cache = await caches.open(CACHE_STATIC);
       try {
         await cache.addAll(PRECACHE_ASSETS);
       } catch (err) {
-        console.warn('[PWA SW] Precache partial error (ignored for non-critical assets):', err);
+        // console.warn('[PWA SW] Precache partial error (ignored for non-critical assets):', err);
       }
       return self.skipWaiting();
     })()
@@ -88,14 +88,14 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      console.log('[PWA SW] Activating Shree Mahaveer Collections Service Worker...');
+      // console.log('[PWA SW] Activating Shree Mahaveer Collections Service Worker...');
       const allowedCaches = [CACHE_STATIC, CACHE_IMAGES, CACHE_PAGES];
       const cacheKeys = await caches.keys();
 
       await Promise.all(
         cacheKeys.map((key) => {
           if (!allowedCaches.includes(key)) {
-            console.log('[PWA SW] Deleting obsolete cache bucket:', key);
+            // console.log('[PWA SW] Deleting obsolete cache bucket:', key);
             return caches.delete(key);
           }
           return null;
@@ -104,7 +104,7 @@ self.addEventListener('activate', (event) => {
 
       // Take immediate control of all open clients
       await self.clients.claim();
-      console.log('[PWA SW] Clients claimed and active.');
+      // console.log('[PWA SW] Clients claimed and active.');
     })()
   );
 });
@@ -140,7 +140,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         } catch (err) {
-          console.log('[PWA SW] Navigation offline, checking cache for:', request.url);
+          // console.log('[PWA SW] Navigation offline, checking cache for:', request.url);
           // Try cached version of this exact page
           const cachedPage = await caches.match(request);
           if (cachedPage) {
@@ -246,7 +246,7 @@ self.addEventListener('fetch', (event) => {
 // -----------------------------------------------------------------------------
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
-    console.log('[PWA SW] Skipping waiting and taking control on demand.');
+    // console.log('[PWA SW] Skipping waiting and taking control on demand.');
     self.skipWaiting();
   }
 

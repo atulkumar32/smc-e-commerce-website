@@ -39,12 +39,12 @@ async function handleResponse(response) {
 // ── Fetch all sub-categories from DB ──────────────────────────────────────────
 // New API response: { status, page, limit, total_records, total_pages, data: [...] }
 export const fetchCategoriesAction = async () => {
-  console.log('📡 [Category] GET', URL_CATEGORIES_FETCH);
+  // console.log('📡 [Category] GET', URL_CATEGORIES_FETCH);
 
   const response = await fetch(URL_CATEGORIES_FETCH, { method: 'GET' });
   const data = await handleResponse(response);
 
-  console.log('✅ [Category] FETCH response:', data);
+  // console.log('✅ [Category] FETCH response:', data);
 
   // Support both old array response and new paginated { data: [...] } shape
   const list = Array.isArray(data)
@@ -101,13 +101,13 @@ export const createSubCategoryAction = async ({
     fd.append('image', image, image.name);
   }
 
-  console.group('➕ [Sub Category] CREATE');
-  console.log('URL              :', URL_CATEGORIES_CREATE);
-  console.log('category_name    :', category_name);
-  console.log('main_category_id :', main_category_id);
-  console.log('main_category_name:', main_category_name);
-  console.log('image            :', image?.name || '(none)');
-  console.groupEnd();
+  // console.group('➕ [Sub Category] CREATE');
+  // console.log('URL              :', URL_CATEGORIES_CREATE);
+  // console.log('category_name    :', category_name);
+  // console.log('main_category_id :', main_category_id);
+  // console.log('main_category_name:', main_category_name);
+  // console.log('image            :', image?.name || '(none)');
+  // console.groupEnd();
 
   const response = await fetch(URL_CATEGORIES_CREATE, {
     method: 'POST',
@@ -115,7 +115,7 @@ export const createSubCategoryAction = async ({
   });
 
   const data = await handleResponse(response);
-  console.log('✅ [Sub Category] CREATE response:', data);
+  // console.log('✅ [Sub Category] CREATE response:', data);
   return data;
 };
 
@@ -127,12 +127,12 @@ export const updateCategoryAction = async (editingCategory, payload) => {
     category_id: editingCategory?.category_id ?? editingCategory?.id ?? null,
   };
 
-  console.group('✏️ [Category] UPDATE');
-  console.log('URL         :', URL_CATEGORIES_UPDATE);
-  console.log('category_id :', body.category_id);
-  console.log('id          :', body.id);
-  console.log('payload     :', JSON.stringify(body));
-  console.groupEnd();
+  // console.group('✏️ [Category] UPDATE');
+  // console.log('URL         :', URL_CATEGORIES_UPDATE);
+  // console.log('category_id :', body.category_id);
+  // console.log('id          :', body.id);
+  // console.log('payload     :', JSON.stringify(body));
+  // console.groupEnd();
 
   const response = await fetch(URL_CATEGORIES_UPDATE, {
     method: 'POST',
@@ -141,7 +141,7 @@ export const updateCategoryAction = async (editingCategory, payload) => {
   });
 
   const data = await handleResponse(response);
-  console.log('✅ [Category] UPDATE response:', data);
+  // console.log('✅ [Category] UPDATE response:', data);
   return data;
 };
 
@@ -159,10 +159,10 @@ export const deleteCategoryAction = async (categoryOrId) => {
 
   const url = `${URL_CATEGORIES_DELETE}?category_id=${encodeURIComponent(category_id)}`;
 
-  console.group('🗑️ [Category] DELETE');
-  console.log('URL         :', url);
-  console.log('category_id :', category_id);
-  console.groupEnd();
+  // console.group('🗑️ [Category] DELETE');
+  // console.log('URL         :', url);
+  // console.log('category_id :', category_id);
+  // console.groupEnd();
 
   const response = await fetch(url, {
     method: 'DELETE',
@@ -170,7 +170,7 @@ export const deleteCategoryAction = async (categoryOrId) => {
   });
 
   const data = await handleResponse(response);
-  console.log('✅ [Category] DELETE response:', data);
+  // console.log('✅ [Category] DELETE response:', data);
   return data;
 };
 
@@ -185,12 +185,12 @@ export const createMainCategoryAction = async ({ name, description, status = 1, 
     fd.append('image', image, image.name);
   }
 
-  console.group('➕ [Main Category] CREATE');
-  console.log('URL    :', URL_MAIN_CATEGORY_CREATE);
-  console.log('name   :', name);
-  console.log('status :', status);
-  console.log('image  :', image?.name || '(none)');
-  console.groupEnd();
+  // console.group('➕ [Main Category] CREATE');
+  // console.log('URL    :', URL_MAIN_CATEGORY_CREATE);
+  // console.log('name   :', name);
+  // console.log('status :', status);
+  // console.log('image  :', image?.name || '(none)');
+  // console.groupEnd();
 
   const response = await fetch(URL_MAIN_CATEGORY_CREATE, {
     method: 'POST',
@@ -199,7 +199,7 @@ export const createMainCategoryAction = async ({ name, description, status = 1, 
   });
 
   const data = await handleResponse(response);
-  console.log('✅ [Main Category] CREATE response:', data);
+  // console.log('✅ [Main Category] CREATE response:', data);
   return data;
 };
 

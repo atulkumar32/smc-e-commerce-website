@@ -143,21 +143,21 @@ function useAddNewProduct({ editingProduct = null, onSuccess } = {}) {
     }
 
     // ── Console log the exact payload being sent ─────────────────────────────
-    console.group(`📦 [Product API] ${isEditing ? 'UPDATE' : 'CREATE'} — payload`);
-    console.log('Mode     :', status);
-    console.log('ProductID:', productId);
-    console.log('Payload  :');
-    console.table(
-      Object.entries(payload).map(([key, value]) => ({
-        key,
-        value: typeof value === 'string' && value.length > 80
-          ? `${value.slice(0, 80)}…`
-          : value,
-        type: typeof value,
-      }))
-    );
-    console.log('Raw payload object:', payload);
-    console.groupEnd();
+    // console.group(`📦 [Product API] ${isEditing ? 'UPDATE' : 'CREATE'} — payload`);
+    // console.log('Mode     :', status);
+    // console.log('ProductID:', productId);
+    // console.log('Payload  :');
+    // console.table(
+      // Object.entries(payload).map(([key, value]) => ({
+        // key,
+        // value: typeof value === 'string' && value.length > 80
+          // ? `${value.slice(0, 80)}…`
+          // : value,
+        // type: typeof value,
+      // }))
+    // );
+    // console.log('Raw payload object:', payload);
+    // console.groupEnd();
 
     try {
       let savedProduct;
@@ -167,7 +167,7 @@ function useAddNewProduct({ editingProduct = null, onSuccess } = {}) {
         savedProduct = await createProductAction(payload);
       }
 
-      console.log('✅ [Product API] Success:', savedProduct);
+      // console.log('✅ [Product API] Success:', savedProduct);
 
       onSuccess?.(savedProduct, status);
       if (!isEditing) {
@@ -175,7 +175,7 @@ function useAddNewProduct({ editingProduct = null, onSuccess } = {}) {
       }
       setErrors({});
     } catch (err) {
-      console.error('❌ [Product API] Failed:', err.message, { productId, status, isEditing });
+      // console.error('❌ [Product API] Failed:', err.message, { productId, status, isEditing });
       setSubmitError(err.message || 'Failed to save product. Please try again.');
     } finally {
       setLoading(false);

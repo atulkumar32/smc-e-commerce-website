@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -46,7 +46,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import { Trash2, AlertTriangle, Package, Edit, Search } from 'lucide-react';
+import { Trash2, AlertTriangle, Package, Edit, Search, ExternalLink } from 'lucide-react';
 
 // ── Common Components ─────────────────────────────────────────────────────────
 import { toast } from 'react-toastify';
@@ -63,6 +63,7 @@ import {
   resolveImg,
   getDisplayId,
   getDisplayName,
+  getProductDetailUrl,
   getCategoryName,
   getBestPrice,
   getBestPriceNumber,
@@ -485,6 +486,12 @@ function ProductRow({
   const bestPriceNumber = getBestPriceNumber(row);
   const displayId = getDisplayId(row);
   const displayName = getDisplayName(row);
+  const baseDetailUrl = getProductDetailUrl(row);
+  const productDetailUrl = baseDetailUrl
+    ? variantCount === 0 || !isPublished
+      ? `${baseDetailUrl}?preview=admin`
+      : baseDetailUrl
+    : '';
 
   // Calculate discount percentage
   const discountPct =
@@ -577,26 +584,41 @@ function ProductRow({
             </Box>
 
             <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography
-                variant="body1"
-                sx={{
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  lineHeight: 1.35,
-                  fontSize: '0.86rem',
-                  mb: 0.4,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  maxWidth: 240,
-                  cursor: 'pointer',
-                  transition: 'color 0.15s ease',
-                  '&:hover': { color: '#2563eb' },
-                }}
-                onClick={() => onView(row)}
-              >
-                {displayName}
-              </Typography>
+              {productDetailUrl ? (
+                <Tooltip title={`Open "${displayName}" in new tab`} arrow placement="top">
+                  <Link
+                    to={productDetailUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ap-page__product-name-link"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="link-label">{displayName}</span>
+                    <ExternalLink size={13} className="link-ext-icon" aria-hidden="true" />
+                  </Link>
+                </Tooltip>
+              ) : (
+                <Typography
+                  variant="body1"
+                  sx={{
+                    fontWeight: 700,
+                    color: '#0f172a',
+                    lineHeight: 1.35,
+                    fontSize: '0.86rem',
+                    mb: 0.4,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxWidth: 240,
+                    cursor: 'pointer',
+                    transition: 'color 0.15s ease',
+                    '&:hover': { color: '#2563eb' },
+                  }}
+                  onClick={() => onView(row)}
+                >
+                  {displayName}
+                </Typography>
+              )}
 
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
                 <CopyIdPill id={displayId} />

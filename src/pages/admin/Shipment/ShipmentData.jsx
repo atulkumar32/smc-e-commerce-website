@@ -36,8 +36,8 @@ export const useShipments = () => {
     setError('');
     setRawResponse(null);
 
-    console.group('🚚 [Shipments] Fetching');
-    console.log('Params:', { page: page + 1, limit: rowsPerPage, ...filters });
+    // console.group('🚚 [Shipments] Fetching');
+    // console.log('Params:', { page: page + 1, limit: rowsPerPage, ...filters });
 
     try {
       const response = await FetchShipmentDetailsAction({
@@ -48,7 +48,7 @@ export const useShipments = () => {
         enddate:   filters.endDate   || undefined,
       });
 
-      console.log('Response:', response);
+      // console.log('Response:', response);
       setRawResponse(response);
 
       if (response?.status === true && Array.isArray(response.data)) {
@@ -63,12 +63,12 @@ export const useShipments = () => {
         setError(response?.message || 'No shipments found or unexpected response format');
       }
     } catch (err) {
-      console.error('❌ Shipments error:', err);
+      // console.error('❌ Shipments error:', err);
       setError(err.message || 'Error fetching shipments');
       setShipments([]);
     } finally {
       setLoading(false);
-      console.groupEnd();
+      // console.groupEnd();
     }
   }, [page, rowsPerPage, filters]);
 

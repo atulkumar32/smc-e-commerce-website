@@ -24,11 +24,11 @@ export function AdminProvider({ children }) {
       return list;
     } catch (err) {
       if (retryCount > 0) {
-        console.warn('[AdminContext] Products fetch error, retrying in 1s...', err.message);
+        // console.warn('[AdminContext] Products fetch error, retrying in 1s...', err.message);
         await new Promise((r) => setTimeout(r, 1000));
         return loadProducts(retryCount - 1);
       }
-      console.error('[AdminContext] Failed to load products:', err.message);
+      // console.error('[AdminContext] Failed to load products:', err.message);
       // Preserve previous products if available; do not blank out valid state
       setProducts((prev) => (prev && prev.length > 0 ? prev : []));
       throw err;

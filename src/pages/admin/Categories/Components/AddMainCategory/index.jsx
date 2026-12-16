@@ -72,12 +72,12 @@ function AddMainCategory({ onSuccess, onCancel }) {
     setSubmitting(true);
     setSubmitError('');
 
-    console.group('📦 [Main Category] Submit');
-    console.log('name       :', form.name);
-    console.log('description:', form.description);
-    console.log('status     :', form.status);
-    console.log('image      :', image?.name || '(none)');
-    console.groupEnd();
+    // console.group('📦 [Main Category] Submit');
+    // console.log('name       :', form.name);
+    // console.log('description:', form.description);
+    // console.log('status     :', form.status);
+    // console.log('image      :', image?.name || '(none)');
+    // console.groupEnd();
 
     try {
       const result = await createMainCategoryAction({
@@ -87,10 +87,10 @@ function AddMainCategory({ onSuccess, onCancel }) {
         image,
       });
 
-      console.log('✅ [Main Category] Created:', result);
+      // console.log('✅ [Main Category] Created:', result);
       onSuccess?.(result);
     } catch (err) {
-      console.error('❌ [Main Category] Failed:', err.message);
+      // console.error('❌ [Main Category] Failed:', err.message);
       setSubmitError(err.message || 'Failed to create category. Please try again.');
     } finally {
       setSubmitting(false);

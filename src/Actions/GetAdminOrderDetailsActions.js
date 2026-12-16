@@ -33,10 +33,10 @@ export const GetAllOrderDetailsAction = async ({
 
   const url = `${URL_ADMIN_GET_ORDER_DETAILS}?${params.toString()}`;
 
-  console.group('📦 [Orders] GET');
-  console.log('URL:', url);
-  console.log('params:', { page, limit, card, status, startdate, enddate, search });
-  console.groupEnd();
+  // console.group('📦 [Orders] GET');
+  // console.log('URL:', url);
+  // console.log('params:', { page, limit, card, status, startdate, enddate, search });
+  // console.groupEnd();
 
   const response = await fetch(url, { method: 'GET' });
 
@@ -45,6 +45,6 @@ export const GetAllOrderDetailsAction = async ({
   const data = await response.json();
   if (!data) throw new Error('Invalid response from server');
 
-  console.log('📨 [Orders] Response:', data);
+  // console.log('📨 [Orders] Response:', data);
   return data;
 };

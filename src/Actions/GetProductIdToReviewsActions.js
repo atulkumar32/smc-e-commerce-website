@@ -19,12 +19,12 @@ import {
 // ── Shared parser ─────────────────────────────────────────────────────────────
 async function parseResponse(res, tag) {
   const text = await res.text();
-  console.group(`📨 [${tag}] HTTP ${res.status}`);
-  console.log(text.slice(0, 600));
-  console.groupEnd();
+  // console.group(`📨 [${tag}] HTTP ${res.status}`);
+  // console.log(text.slice(0, 600));
+  // console.groupEnd();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) {
-    console.warn(`[${tag}] JSON parse failed:`, e.message);
+    // console.warn(`[${tag}] JSON parse failed:`, e.message);
   }
   return { data, ok: res.ok };
 }
@@ -32,12 +32,12 @@ async function parseResponse(res, tag) {
 // ── 1. Fetch products + variants ──────────────────────────────────────────────
 // Response: { status:"success", data:[{ product_id, product_name, variants:[{id,variant_id}] }] }
 export const fetchProductsForReviewsAction = async () => {
-  console.log('📡 [fetchProductsForReviews] GET', URL_GET_PRODUCTS_FOR_REVIEWS);
+  // console.log('📡 [fetchProductsForReviews] GET', URL_GET_PRODUCTS_FOR_REVIEWS);
   const res = await fetch(URL_GET_PRODUCTS_FOR_REVIEWS, { method: 'GET' });
   const { data, ok } = await parseResponse(res, 'fetchProductsForReviews');
   if (!ok) throw new Error(data.message || data.msg || `HTTP ${res.status}`);
   const list = Array.isArray(data.data) ? data.data : [];
-  console.log(`✅ [fetchProductsForReviews] ${list.length} products`);
+  // console.log(`✅ [fetchProductsForReviews] ${list.length} products`);
   return list;
 };
 
@@ -45,10 +45,10 @@ export const fetchProductsForReviewsAction = async () => {
 // POST body: { product_id, variant_id?, rating, review_text, user_name, user_email?, status }
 // Response : { status:"success", msg:"...", data:{ id, product_id, variant_id, rating } }
 export const saveReviewAction = async (payload) => {
-  console.group('📡 [SaveReview] POST');
-  console.log('URL:', URL_SAVE_REVIEW);
-  console.log('payload:', JSON.stringify(payload, null, 2));
-  console.groupEnd();
+  // console.group('📡 [SaveReview] POST');
+  // console.log('URL:', URL_SAVE_REVIEW);
+  // console.log('payload:', JSON.stringify(payload, null, 2));
+  // console.groupEnd();
 
   const res = await fetch(URL_SAVE_REVIEW, {
     method: 'POST',
@@ -58,7 +58,7 @@ export const saveReviewAction = async (payload) => {
   const { data, ok } = await parseResponse(res, 'SaveReview');
   if (!ok || data.status === 'error' || data.status === false)
     throw new Error(data.message || data.msg || `HTTP ${res.status}`);
-  console.log('✅ [SaveReview]', data);
+  // console.log('✅ [SaveReview]', data);
   return data;
 };
 
@@ -75,7 +75,7 @@ export const fetchReviewsListAction = async ({
   if (search) params.set('search', search);
   const url = `${URL_GET_REVIEWS_LIST}?${params.toString()}`;
 
-  console.log('📡 [fetchReviewsList] GET', url);
+  // console.log('📡 [fetchReviewsList] GET', url);
   const res = await fetch(url, { method: 'GET' });
   const { data, ok } = await parseResponse(res, 'fetchReviewsList');
   if (!ok) throw new Error(data.message || data.msg || `HTTP ${res.status}`);
@@ -91,10 +91,10 @@ export const fetchReviewsListAction = async ({
 // ── 4. Update review ──────────────────────────────────────────────────────────
 // POST body: { id, rating, review_text, user_name, user_email?, status }
 export const updateReviewAction = async (payload) => {
-  console.group('📡 [UpdateReview] POST');
-  console.log('URL:', URL_UPDATE_REVIEW);
-  console.log('payload:', JSON.stringify(payload, null, 2));
-  console.groupEnd();
+  // console.group('📡 [UpdateReview] POST');
+  // console.log('URL:', URL_UPDATE_REVIEW);
+  // console.log('payload:', JSON.stringify(payload, null, 2));
+  // console.groupEnd();
 
   const res = await fetch(URL_UPDATE_REVIEW, {
     method: 'POST',
@@ -104,14 +104,14 @@ export const updateReviewAction = async (payload) => {
   const { data, ok } = await parseResponse(res, 'UpdateReview');
   if (!ok || data.status === 'error' || data.status === false)
     throw new Error(data.message || data.msg || `HTTP ${res.status}`);
-  console.log('✅ [UpdateReview]', data);
+  // console.log('✅ [UpdateReview]', data);
   return data;
 };
 
 // ── 5. Delete review ──────────────────────────────────────────────────────────
 // POST body: { id }
 export const deleteReviewAction = async (id) => {
-  console.log('📡 [DeleteReview] POST id:', id);
+  // console.log('📡 [DeleteReview] POST id:', id);
   const res = await fetch(URL_DELETE_REVIEW, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -120,6 +120,6 @@ export const deleteReviewAction = async (id) => {
   const { data, ok } = await parseResponse(res, 'DeleteReview');
   if (!ok || data.status === 'error' || data.status === false)
     throw new Error(data.message || data.msg || `HTTP ${res.status}`);
-  console.log('✅ [DeleteReview]', data);
+  // console.log('✅ [DeleteReview]', data);
   return data;
 };

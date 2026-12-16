@@ -37,10 +37,10 @@ export const savePincodeAction = async (form) => {
     notes:                    String(form.notes  || '').trim(),
   };
 
-  console.group('📡 [SavePincode] POST');
-  console.log('URL     :', URL_SAVE_PINCODE);
-  console.log('payload :', JSON.stringify(payload, null, 2));
-  console.groupEnd();
+  // console.group('📡 [SavePincode] POST');
+  // console.log('URL     :', URL_SAVE_PINCODE);
+  // console.log('payload :', JSON.stringify(payload, null, 2));
+  // console.groupEnd();
 
   const res  = await fetch(URL_SAVE_PINCODE, {
     method:  'POST',
@@ -49,19 +49,19 @@ export const savePincodeAction = async (form) => {
   });
 
   const text = await res.text();
-  console.group('📨 [SavePincode] Response — HTTP', res.status);
-  console.log(text.slice(0, 600));
-  console.groupEnd();
+  // console.group('📨 [SavePincode] Response — HTTP', res.status);
+  // console.log(text.slice(0, 600));
+  // console.groupEnd();
 
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) {
-    console.warn('[SavePincode] JSON parse failed:', e.message);
+    // console.warn('[SavePincode] JSON parse failed:', e.message);
   }
 
   if (!res.ok || data.status === false)
     throw new Error(data.message || `HTTP ${res.status}`);
 
-  console.log('✅ [SavePincode] Saved:', data);
+  // console.log('✅ [SavePincode] Saved:', data);
   return data;
 };
 
@@ -91,26 +91,26 @@ export const fetchPincodeListAction = async ({
 
   const url = `${URL_GET_PINCODE_LIST}?${params.toString()}`;
 
-  console.group('📡 [GetPincodeList] GET');
-  console.log('URL:', url);
-  console.groupEnd();
+  // console.group('📡 [GetPincodeList] GET');
+  // console.log('URL:', url);
+  // console.groupEnd();
 
   const res  = await fetch(url, { method: 'GET', headers: { 'Content-Type': 'application/json' } });
   const text = await res.text();
 
-  console.group('📨 [GetPincodeList] Response — HTTP', res.status);
-  console.log(text.slice(0, 600));
-  console.groupEnd();
+  // console.group('📨 [GetPincodeList] Response — HTTP', res.status);
+  // console.log(text.slice(0, 600));
+  // console.groupEnd();
 
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) {
-    console.warn('[GetPincodeList] JSON parse failed:', e.message);
+    // console.warn('[GetPincodeList] JSON parse failed:', e.message);
   }
 
   if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
 
   const list = Array.isArray(data.data) ? data.data : [];
-  console.log(`✅ [GetPincodeList] ${list.length} pincodes, total=${data.total_records}`);
+  // console.log(`✅ [GetPincodeList] ${list.length} pincodes, total=${data.total_records}`);
 
   return {
     pincodes:      list,

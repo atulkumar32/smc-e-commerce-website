@@ -22,7 +22,7 @@ async function handleResponse(res) {
   let text = '';
   try {
     text = await res.text();
-    console.log('[Variants] Raw response:', text.slice(0, 500));
+    // console.log('[Variants] Raw response:', text.slice(0, 500));
   } catch (err) {
     throw new Error(`Failed to read response: ${err.message}`);
   }
@@ -30,7 +30,7 @@ async function handleResponse(res) {
   const cleanText = text ? text.trim() : '';
 
   if (cleanText.includes('SQLSTATE') || cleanText.startsWith('Error:')) {
-    console.error('[Variants API Error]', cleanText);
+    // console.error('[Variants API Error]', cleanText);
     throw new Error('Database server connection error. Please try again.');
   }
 
@@ -43,7 +43,7 @@ async function handleResponse(res) {
     try {
       data = JSON.parse(cleanText);
     } catch (e) {
-      console.warn('[Variants] Failed to parse JSON:', e.message);
+      // console.warn('[Variants] Failed to parse JSON:', e.message);
       throw new Error('Invalid response received from server.');
     }
   }
@@ -99,15 +99,15 @@ function buildVariantFormData(payload, images = []) {
   });
 
   // Debug: log all FormData entries
-  console.group('📦 [Variants] FormData contents');
+  // console.group('📦 [Variants] FormData contents');
   for (const [key, val] of fd.entries()) {
     if (val instanceof File) {
-      console.log(`  ${key}:`, `File(${val.name}, ${val.size}b)`);
+      // console.log(`  ${key}:`, `File(${val.name}, ${val.size}b)`);
     } else {
-      console.log(`  ${key}:`, val);
+      // console.log(`  ${key}:`, val);
     }
   }
-  console.groupEnd();
+  // console.groupEnd();
 
   return fd;
 }
@@ -115,21 +115,21 @@ function buildVariantFormData(payload, images = []) {
 // ── Fetch variants ─────────────────────────────────────────────────────────────
 export const fetchVariantsAction = async (productId) => {
   const url = `${URL_VARIANTS_FETCH}?product_id=${encodeURIComponent(productId)}`;
-  console.log('[Variants] 🔍 GET', url);
+  // console.log('[Variants] 🔍 GET', url);
   try {
     const res  = await fetch(url);
     const text = await res.text();
-    console.log('[Variants] Raw response:', text.slice(0, 300));
+    // console.log('[Variants] Raw response:', text.slice(0, 300));
 
     // Guard against PHP fatal error HTML responses
     if (!res.ok || text.trim().startsWith('<')) {
-      console.warn('[Variants] Server returned non-JSON (possible PHP error) — returning []');
+      // console.warn('[Variants] Server returned non-JSON (possible PHP error) — returning []');
       return [];
     }
 
     let data = {};
     try { data = JSON.parse(text); } catch {
-      console.warn('[Variants] JSON parse failed — returning []');
+      // console.warn('[Variants] JSON parse failed — returning []');
       return [];
     }
 
@@ -137,10 +137,10 @@ export const fetchVariantsAction = async (productId) => {
       : Array.isArray(data?.variants) ? data.variants
       : Array.isArray(data?.data)     ? data.data : [];
 
-    console.log(`[Variants] 🔍 Loaded ${list.length} variant(s)`);
+    // console.log(`[Variants] 🔍 Loaded ${list.length} variant(s)`);
     return list;
   } catch (err) {
-    console.warn('[Variants] Fetch failed:', err.message, '— returning []');
+    // console.warn('[Variants] Fetch failed:', err.message, '— returning []');
     return [];
   }
 };
@@ -149,7 +149,7 @@ export const fetchVariantsAction = async (productId) => {
 export const createVariantsBulkAction = async (productId, variants) => {
   // Guard — ensure variants is a non-empty array
   if (!Array.isArray(variants) || variants.length === 0) {
-    console.warn('[Variants Bulk] No variants to save — aborting');
+    // console.warn('[Variants Bulk] No variants to save — aborting');
     throw new Error('No variants to save. Add at least one variant to the list first.');
   }
 
@@ -218,34 +218,34 @@ export const createVariantsBulkAction = async (productId, variants) => {
   });
 
   // ── Console debug ──────────────────────────────────────────────────────────
-  console.group('📦 [Variants Bulk] CREATE REQUEST');
-  console.log('URL          :', URL_VARIANTS_CREATE_BULK);
-  console.log('product_id   :', productId);
-  console.log('variant count:', cleanVariants.length);
+  // console.group('📦 [Variants Bulk] CREATE REQUEST');
+  // console.log('URL          :', URL_VARIANTS_CREATE_BULK);
+  // console.log('product_id   :', productId);
+  // console.log('variant count:', cleanVariants.length);
   cleanVariants.forEach((v, i) => {
     const imgCount = Array.isArray(variants[i]?.images)
       ? variants[i].images.filter((im) => im.file instanceof File).length : 0;
-    console.group(`  variant[${i}]`);
-    console.log('color      :', v.color_name, v.color_hex);
-    console.log('size       :', v.size);
-    console.log('mrp        :', v.mrp, '| selling:', v.selling_price, '| discount:', v.discount_price);
-    console.log('stock      :', v.stock, '| status:', v.status);
-    console.log('images     :', imgCount, 'file(s)');
-    console.groupEnd();
+    // console.group(`  variant[${i}]`);
+    // console.log('color      :', v.color_name, v.color_hex);
+    // console.log('size       :', v.size);
+    // console.log('mrp        :', v.mrp, '| selling:', v.selling_price, '| discount:', v.discount_price);
+    // console.log('stock      :', v.stock, '| status:', v.status);
+    // console.log('images     :', imgCount, 'file(s)');
+    // console.groupEnd();
   });
-  console.log('variants JSON:', JSON.stringify(cleanVariants, null, 2));
+  // console.log('variants JSON:', JSON.stringify(cleanVariants, null, 2));
 
   // Log all FormData entries
-  console.group('  FormData entries');
+  // console.group('  FormData entries');
   for (const [key, val] of fd.entries()) {
     if (val instanceof File) {
-      console.log(`  ${key}:`, `File(${val.name}, ${val.size}b, ${val.type})`);
+      // console.log(`  ${key}:`, `File(${val.name}, ${val.size}b, ${val.type})`);
     } else {
-      console.log(`  ${key}:`, val.length > 200 ? val.slice(0, 200) + '…' : val);
+      // console.log(`  ${key}:`, val.length > 200 ? val.slice(0, 200) + '…' : val);
     }
   }
-  console.groupEnd();
-  console.groupEnd();
+  // console.groupEnd();
+  // console.groupEnd();
 
   const res = await fetch(URL_VARIANTS_CREATE_BULK, {
     method: 'POST',
@@ -253,38 +253,38 @@ export const createVariantsBulkAction = async (productId, variants) => {
   });
 
   const data = await handleResponse(res);
-  console.group('✅ [Variants Bulk] RESPONSE');
-  console.log('status  :', data.status);
-  console.log('message :', data.message);
-  console.log('variants:', data.variants);
-  console.log('full    :', data);
-  console.groupEnd();
+  // console.group('✅ [Variants Bulk] RESPONSE');
+  // console.log('status  :', data.status);
+  // console.log('message :', data.message);
+  // console.log('variants:', data.variants);
+  // console.log('full    :', data);
+  // console.groupEnd();
   return data;
 };
 
 // ── Single create ──────────────────────────────────────────────────────────────
 export const createVariantAction = async (payload, images = []) => {
-  console.group('[Variants] ➕ CREATE single');
-  console.log('product_id:', payload.product_id);
-  console.log('color:', payload.color_name, payload.color_hex);
-  console.log('size:', payload.size, '| mrp:', payload.mrp, '| selling:', payload.selling_price);
+  // console.group('[Variants] ➕ CREATE single');
+  // console.log('product_id:', payload.product_id);
+  // console.log('color:', payload.color_name, payload.color_hex);
+  // console.log('size:', payload.size, '| mrp:', payload.mrp, '| selling:', payload.selling_price);
   const fd = buildVariantFormData(payload, images);
-  console.groupEnd();
+  // console.groupEnd();
   const res = await fetch(URL_VARIANTS_CREATE, { method: 'POST', body: fd });
   const data = await handleResponse(res);
-  console.log('[Variants] ➕ CREATE response:', data);
+  // console.log('[Variants] ➕ CREATE response:', data);
   return data;
 };
 
 // ── Update variant ─────────────────────────────────────────────────────────────
 export const updateVariantAction = async (variantId, payload, images = []) => {
-  console.group('[Variants] ✏️ UPDATE', variantId);
-  console.log('payload:', payload);
+  // console.group('[Variants] ✏️ UPDATE', variantId);
+  // console.log('payload:', payload);
   const fd = buildVariantFormData({ ...payload, variant_id: variantId }, images);
-  console.groupEnd();
+  // console.groupEnd();
   const res = await fetch(URL_VARIANTS_UPDATE, { method: 'POST', body: fd });
   const data = await handleResponse(res);
-  console.log('[Variants] ✏️ UPDATE response:', data);
+  // console.log('[Variants] ✏️ UPDATE response:', data);
   return data;
 };
 
@@ -327,10 +327,10 @@ export const deleteVariantAction = async (variantOrId, productId = '') => {
     sku_id: skuVal,
   };
 
-  console.group('🗑️ [Variants] DELETE REQUEST');
-  console.log('URL       :', url);
-  console.log('Payload   :', payload);
-  console.groupEnd();
+  // console.group('🗑️ [Variants] DELETE REQUEST');
+  // console.log('URL       :', url);
+  // console.log('Payload   :', payload);
+  // console.groupEnd();
 
   const res = await fetch(url, {
     method: 'POST',
@@ -338,6 +338,6 @@ export const deleteVariantAction = async (variantOrId, productId = '') => {
     body: JSON.stringify(payload),
   });
   const data = await handleResponse(res);
-  console.log('[Variants] 🗑️ DELETE response:', data);
+  // console.log('[Variants] 🗑️ DELETE response:', data);
   return data;
 };

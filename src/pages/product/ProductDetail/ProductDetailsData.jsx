@@ -19,14 +19,14 @@ import { URL_GET_PRODUCT_REVIEWS } from '../../../Config/UrlsConfig';
 // ── Loader ────────────────────────────────────────────────────────────────────
 async function loadProductReviews(productId) {
   const url = `${URL_GET_PRODUCT_REVIEWS}?product_id=${encodeURIComponent(productId)}`;
-  console.log('📡 [GetReviewAndRatings] GET', url);
+  // console.log('📡 [GetReviewAndRatings] GET', url);
 
   const res  = await fetch(url, { method: 'GET' });
   const text = await res.text();
 
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) {
-    console.warn('[GetReviewAndRatings] JSON parse failed:', e.message);
+    // console.warn('[GetReviewAndRatings] JSON parse failed:', e.message);
   }
 
   if (!res.ok || data.status === false)
@@ -37,7 +37,7 @@ async function loadProductReviews(productId) {
   const total     = Number(data.total_reviews  ?? reviews.length);
   const avgRating = Number(data.average_rating ?? 0);
 
-  console.log(`✅ [GetReviewAndRatings] ${reviews.length} reviews, avg ${avgRating}`);
+  // console.log(`✅ [GetReviewAndRatings] ${reviews.length} reviews, avg ${avgRating}`);
   return { reviews, total, avgRating };
 }
 
@@ -61,7 +61,7 @@ export function useProductReviews(productId) {
       setAvgRating(result.avgRating);
       setFetched(true);
     } catch (err) {
-      console.error('[useProductReviews]', err.message);
+      // console.error('[useProductReviews]', err.message);
       setError(err.message || 'Failed to load reviews');
     } finally {
       setLoading(false);

@@ -1,6 +1,6 @@
 # Shree Mahaveer Collections (SMC) — E-Commerce Platform
 
-A production-grade, full-featured e-commerce platform specializing in school bags, backpacks, purses, and accessories. Built with **React 19 + Vite 8**, featuring the **VORANO Luxury Redesign** design system, full customer storefront, dedicated user dashboard, and an enterprise admin management panel.
+A production-grade, full-featured e-commerce platform specializing in school bags, backpacks, laptop bags, ladies bags, sling bags, travel bags, and accessories. Built with **React 19 + Vite 8**, featuring the **VORANO Luxury Redesign** design system, Progressive Web App (PWA) capabilities, a dedicated customer account portal, and a pure-white enterprise Admin Management Panel.
 
 - **Live Storefront:** [https://shreemahaveercollections.com](https://shreemahaveercollections.com)
 - **API Base:** `https://shreemahaveercollections.com/apis/v1/`
@@ -13,11 +13,11 @@ A production-grade, full-featured e-commerce platform specializing in school bag
 1. [Tech Stack & Architecture](#tech-stack--architecture)
 2. [Getting Started](#getting-started)
 3. [Project Structure](#project-structure)
-4. [Design System & Styling (VORANO)](#design-system--styling-vorano)
-5. [Public Web Storefront](#public-web-storefront)
-6. [Customer User Portal](#customer-user-portal)
-7. [Admin Management Panel](#admin-management-panel)
-8. [Database Schema (`sql.sql`)](#database-schema-sqlsql)
+4. [Design System & Styling (VORANO & Zero-MUI Shim)](#design-system--styling-vorano--zero-mui-shim)
+5. [Progressive Web App (PWA)](#progressive-web-app-pwa)
+6. [Public Web Storefront](#public-web-storefront)
+7. [Customer User Portal](#customer-user-portal)
+8. [Admin Management Panel](#admin-management-panel)
 9. [Complete API Endpoints Directory](#complete-api-endpoints-directory)
 10. [State Management & Local Storage](#state-management--local-storage)
 11. [SEO & Open Graph](#seo--open-graph)
@@ -30,17 +30,19 @@ A production-grade, full-featured e-commerce platform specializing in school bag
 
 | Layer | Technology | Details |
 |---|---|---|
-| **Core Framework** | React 19.2.6 + Vite 8.0.12 | Modern ESM build system with Fast Refresh |
+| **Core Framework** | React 19.2.6 + Vite 8.0.12 | ESM build system with Fast Refresh (`@vitejs/plugin-react` v6.0.1) |
+| **TypeScript Support** | TypeScript ~6.0.2 | Used for Vite config and typed PWA modules (`src/pwa/*.ts`, `*.tsx`) |
 | **Routing** | React Router DOM v7.15.1 | Nested layouts (`StoreLayout`, `AdminLayout`, `UserLayout`) with auth guards |
-| **Component System** | MUI (Material UI) v9.0.1 + Emotion | Admin dashboard, dialogs, tables, drawers, Popper menus |
-| **Styling** | Sass / SCSS (v1.100) + VORANO Tokens | 1440px container standard, 900px tablet breakpoint, custom mixins |
-| **Typography** | Google Fonts | DM Sans (body & UI) + Playfair Display (editorial headings) |
-| **Notifications** | React Toastify v11.1.0 | Top-right feedback toasts for admin and customer interactions |
-| **SEO & Meta** | React Helmet Async v3.0.0 | Dynamic title, meta description, Open Graph, and JSON-LD schema |
-| **Spreadsheet / Bulk Import** | xlsx v0.18.5 | Excel (`.xlsx`, `.xls`) & CSV parsing and template generation |
+| **UI & Icons** | Zero-MUI React/SCSS Shim + Lucide React v1.61.0 | Custom `muiShimPlugin()` in `vite.config.ts` aliases `@mui/*` & `@emotion/*` to pure React + SCSS (`src/shims/mui/`) |
+| **Styling** | Sass / SCSS (v1.100) + VORANO Tokens | 1440px container standard, 900px tablet breakpoint, pure-white (`#ffffff`) admin UI |
+| **Typography** | Google Fonts | `Space Grotesk`, `Inter`, `Playfair Display`, and `DM Sans` tokens |
+| **PWA** | Custom Service Worker (`public/sw.js`) + `vite-plugin-pwa` v2.0.0 | Offline shell caching, install prompt, iOS guide, network bar, update toast |
+| **Notifications** | React Toastify v11.1.0 | Top-right feedback toasts (`ToastContainer` in `src/App.jsx`) & `toastNotify.js` |
+| **SEO & Meta** | React Helmet Async v3.0.0 | Dynamic title, meta description, canonical URL, Open Graph, and JSON-LD schema |
+| **Spreadsheet / Bulk Import** | `xlsx` v0.18.5 | Client-side `.xlsx`, `.xls`, and `.csv` parsing and template export |
 | **External APIs** | India Post API | Automated state and city lookup by 6-digit postal pincode |
-| **Payment Gateway** | PhonePe Online Payment | Hosted checkout redirect with status polling |
-| **Backend Integration** | PHP RESTful Services | Raw `fetch()` client with FormData/multipart and JSON payloads |
+| **Payment Gateway** | PhonePe Online Payment | Hosted checkout redirect with merchant order status polling |
+| **Backend Integration** | PHP RESTful Services | Fetch-based action modules supporting `FormData` multipart & JSON payloads |
 
 ---
 
@@ -69,7 +71,7 @@ npm run build
 # Preview production build locally
 npm run preview
 
-# Run code linter
+# Run ESLint across project
 npm run lint
 ```
 
@@ -79,133 +81,183 @@ npm run lint
 
 ```
 schoolbags-ecommerce/
-├── public/                     # Static assets & SPA redirect rules
+├── public/                             # Static assets, PWA files & Netlify SPA rules
+│   ├── icons/                          # Apple touch & standard app icons (192/512)
+│   ├── screenshots/                    # PWA wide desktop & narrow mobile screenshots
+│   ├── manifest.json                   # Web App Manifest (standalone, shortcuts, icons)
+│   ├── manifest.webmanifest            # Alternate manifest link
+│   ├── offline.html                    # Branded offline fallback page
+│   ├── sw.js                           # Service worker (smc-v1.0.0)
+│   └── _redirects                      # SPA fallback rule (/* /index.html 200)
 ├── src/
-│   ├── Actions/                # API dispatchers and domain actions
-│   │   ├── Users/              # User dashboard, orders, profile actions
-│   │   ├── Web/                # Public product list, detail, online order actions
-│   │   ├── AuthAction.js       # Customer and admin authentication
-│   │   ├── BulkUploadColorsActions.js # Color management API calls
-│   │   ├── CategoryAction.js   # Category & sub-category CRUD
-│   │   ├── CheckPinCodeAction.js # Public pincode serviceability check
-│   │   ├── DashboardAction.js  # Admin KPI statistics
-│   │   ├── GetAdminOrderDetailsActions.js # Order processing actions
-│   │   ├── GetProductIdToReviewsActions.js # Reviews & ratings actions
-│   │   ├── GetProductsActions.js # Master products fetching
-│   │   ├── OrderStatusAction.js # Order approval/rejection/dispatch
-│   │   ├── ProductUploadAction.js # Master product create/update
-│   │   ├── ProductVariantAction.js # Variant creation & updates
-│   │   ├── ShipmentActions.js  # Shipment tracking actions
-│   │   └── UploadloadPinCodesActions.js # Pincodes CRUD & bulk upload
-│   ├── assets/                 # SVGs, icons, and branding (logo.svg)
-│   ├── components/             # Reusable UI components
-│   │   ├── AdminHeader/        # Admin topbar with mobile drawer toggle
-│   │   ├── AdminLayout/        # Admin shell layout wrapper
-│   │   ├── Card/               # Presentation card containers
-│   │   ├── CardSlider/         # Multi-card carousel slider
-│   │   ├── CartDrawer/         # Slide-out mini-cart drawer
-│   │   ├── CustomDropdown/     # Vorano luxury custom dropdown component
-│   │   ├── CustomSelect/       # Styled select menu component
-│   │   ├── Footer/             # Multi-column branded store footer
-│   │   ├── Header/             # Multi-row sticky header with category tabs
-│   │   ├── OrderActionDialog/  # Approve/Reject reason dialog for admin
-│   │   ├── ProductCard/        # Product grid card with color swatch & badges
-│   │   ├── RecentlyViewedSlider/ # Recently viewed / related products slider
-│   │   ├── RevealOnScroll/     # IntersectionObserver animation trigger
-│   │   ├── Seo/                # ProductDetailSeo & ProductListSeo (JSON-LD)
-│   │   ├── Sidebar/            # Admin dark sidebar with hover flyout submenus
-│   │   ├── SkeletonCard/       # Loading placeholder for product grids
-│   │   ├── SkeletonProductDetail/ # Loading placeholder for product detail
-│   │   ├── StatsCard/          # Dashboard KPI metric card with trends
-│   │   ├── TableComponent/     # Reusable MUI table with pagination & search
-│   │   ├── UserSidebar/        # Customer portal navigation drawer
-│   │   └── UserTopbar/         # Customer portal header bar
+│   ├── Actions/                        # API action dispatchers
+│   │   ├── Users/                      # DashboardCountActions, FetchUserOrderAction, FetchUserProfile, UserAddressActions
+│   │   ├── Web/                        # CreateOrderActions, GetProductDetailsActions, GetProductListAction, PaymentStatus
+│   │   ├── AuthAction.js               # Customer & admin login/register/logout
+│   │   ├── BulkUploadColorsActions.js  # Color code bulk upload & listing
+│   │   ├── CategoryAction.js           # Main & sub-category CRUD
+│   │   ├── CheckPinCodeAction.js       # Public pincode serviceability lookup
+│   │   ├── DashboardAction.js          # Admin dashboard KPI statistics
+│   │   ├── fetchCategoriesForProduct.js# Live category selector loader
+│   │   ├── FetchShipmentDeatilsActions.js # Admin shipment data fetcher
+│   │   ├── GetAdminOrderDetailsActions.js # Admin order listing, filtering & stats
+│   │   ├── GetProductIdToReviewsActions.js # Reviews & ratings CRUD
+│   │   ├── GetProductsActions.js       # Master products list fetcher
+│   │   ├── OrderStatusAction.js        # Order status, invoice PDF & Ready-to-Dispatch
+│   │   ├── ProductUploadAction.js      # Master product create/update/delete
+│   │   ├── ProductVariantAction.js     # Variant bulk create, update, delete & fetch
+│   │   ├── ReviewNotificationActions.js# Inactive/pending reviews fetcher for notifications & KPI
+│   │   ├── SavePincodeAction.js        # Single pincode save
+│   │   ├── ShipmentActions.js          # Shipment status operations
+│   │   ├── UploadloadPinCodesActions.js# Pincode listing & Excel/CSV bulk upload
+│   │   ├── UserAction.js               # Admin registered user directory
+│   │   └── UserOrderDashboardAction.js # User order overview helper
+│   ├── assets/                         # Brand logos, banners, illustrations & category photography
+│   ├── components/                     # Shared UI components
+│   │   ├── AdminComponent/             # Shared admin helper widgets
+│   │   ├── AdminFilters/               # Reusable admin filter toolbar
+│   │   ├── AdminHeader/                # Admin topbar with live pending-reviews notification bell
+│   │   ├── AdminLayout/                # Pure React + SCSS admin shell layout
+│   │   ├── BackToTop/                  # Floating scroll-to-top button
+│   │   ├── BottomNav/                  # Mobile storefront bottom navigation bar
+│   │   ├── Breadcrumbs/                # Storefront breadcrumb trail
+│   │   ├── Card/ & CardSlider/         # Presentation cards and multi-card slider
+│   │   ├── CartDrawer/                 # Slide-out mini-cart drawer
+│   │   ├── CommonDropdown/             # Standard admin dropdown
+│   │   ├── CommonInput/                # Standard admin text/number input
+│   │   ├── CustomDropdown/             # VORANO luxury dropdown
+│   │   ├── CustomSelect/               # Styled select control
+│   │   ├── ExpandSlider/               # Interactive expanding showcase slider
+│   │   ├── Footer/                     # Multi-column branded storefront footer
+│   │   ├── Header/                     # Sticky header with Imported/Vorano toggle, search & cart badge
+│   │   ├── Modal/ & ModalComponent/    # Reusable modal wrappers
+│   │   ├── NavDrawer/                  # Mobile navigation drawer
+│   │   ├── OrderActionDialog/          # Order approve/reject reason dialog
+│   │   ├── Paginations/                # Pagination controls
+│   │   ├── ProductCard/                # Storefront product card with color swatches & quick actions
+│   │   ├── RecentlyViewedSlider/       # Recently viewed / related products carousel
+│   │   ├── RevealOnScroll/             # IntersectionObserver scroll animation trigger
+│   │   ├── ScrollProgress/             # Top page scroll progress bar
+│   │   ├── ScrollToTop/                # Route-change scroll reset
+│   │   ├── SearchableDropdown/         # Floating-notch searchable dropdown with swatch & hex support
+│   │   ├── Seo/                        # ProductDetailSeo & ProductListSeo (JSON-LD & OG tags)
+│   │   ├── Sidebar/                    # Admin dark sidebar with collapsible/flyout submenus
+│   │   ├── SkeletonCard/               # Storefront product grid loading skeleton
+│   │   ├── SkeletonProductDetail/      # Product detail loading skeleton
+│   │   ├── StaggerReveal/              # Staggered reveal animation wrapper
+│   │   ├── StatsCard/                  # Reusable KPI metric card
+│   │   ├── TableComponent/             # Pure React + SCSS SaaS table with server/client pagination
+│   │   ├── Topbar/                     # Storefront announcement bar
+│   │   ├── UserSidebar/                # Customer portal sidebar drawer
+│   │   └── UserTopbar/                 # Customer portal top header
 │   ├── Config/
-│   │   ├── ApiConfig.js        # Environment resolver (Production / UAT / Dev)
-│   │   └── UrlsConfig.js       # Complete API endpoints catalog & media URLs
+│   │   ├── ApiConfig.js                # Origin-based environment resolver (Production / UAT / Dev)
+│   │   ├── brandConfig.js              # Centralized brand name, social links, helpline & showroom info
+│   │   └── UrlsConfig.js               # Complete API endpoints & media/upload base URLs
 │   ├── context/
-│   │   ├── AdminContext.jsx    # Admin products and orders state cache
-│   │   ├── CartContext.jsx     # Persistent cart & wishlist (localStorage)
-│   │   └── CartDrawerContext.jsx # Global drawer visibility controller
+│   │   ├── AdminContext.jsx            # Admin state cache
+│   │   ├── CartContext.jsx             # Persistent cart & wishlist (localStorage) + toast feedback
+│   │   └── CartDrawerContext.jsx       # Global cart drawer open/close state
+│   ├── data/
+│   │   ├── mockCategories.js           # Fallback category definitions
+│   │   └── mockData.js                 # Fallback mock catalog/metrics
+│   ├── hooks/
+│   │   └── useScrollDirection.js       # Scroll direction detector hook
 │   ├── layouts/
-│   │   ├── AdminLayout.jsx     # Admin page wrapper
-│   │   ├── StoreLayout.jsx     # Public customer store wrapper (Header + Footer)
-│   │   └── UserLayout.jsx      # Customer account portal wrapper
+│   │   ├── StoreLayout.jsx             # Storefront wrapper (Header + Outlet + Footer + BottomNav)
+│   │   └── UserLayout.jsx              # Customer account portal wrapper (UserSidebar + UserTopbar)
 │   ├── pages/
-│   │   ├── about/              # Brand story and heritage
-│   │   ├── admin/              # Admin dashboard pages
-│   │   │   ├── AddNewPinCode/  # Pincode manager + India Post auto-fill
-│   │   │   ├── AddReviewRatings/ # Review moderation & admin review creation
-│   │   │   ├── BulkColorsUpload/ # Excel/CSV color code bulk upload
-│   │   │   ├── Categories/     # Main & sub-category management
-│   │   │   ├── Coupons/        # Coupon creation, rules & usage tracking
-│   │   │   ├── Dashboard/      # Analytics overview & business statistics
-│   │   │   ├── Login/          # Admin authentication page
-│   │   │   ├── Orders/         # Order processing & packing lifecycle
-│   │   │   ├── Products/       # Master products & variants management
-│   │   │   │   └── Components/ # AddNewProduct, AddNewVarient, AddVarients
-│   │   │   ├── SendEmails/     # Rich text email marketing campaigns
-│   │   │   ├── Shipment/       # Logistics tracking and approval
-│   │   │   └── Users/          # Registered customers table
-│   │   ├── auth/               # Customer login & register
-│   │   ├── cart/               # Cart page with quantity adjustments
-│   │   ├── checkout/           # 3-step checkout (Address -> Payment -> Review)
-│   │   ├── contact/            # Customer inquiry & support form
-│   │   ├── home/               # VORANO homepage redesign (VHero, VCategories, etc.)
-│   │   ├── payment/            # PaymentLoading, PaymentSuccess, PaymentFailed
-│   │   ├── product/            # ProductList and ProductDetail with zoom lens
-│   │   ├── upComingPage/       # Splash coming-soon landing page
-│   │   ├── user/               # Customer account portal
-│   │   │   ├── Dashboard/      # User order metrics & quick actions
-│   │   │   ├── Orders/         # Full order history with delivery stepper
-│   │   │   └── Profile/        # Personal details & password change
-│   │   └── wishlist/           # Saved favorites list
+│   │   ├── about/                      # Brand heritage, craftsmanship, sustainability & care guide
+│   │   ├── admin/                      # Enterprise Admin Panel (pure white UI)
+│   │   │   ├── AddNewPinCode/          # Pincode CRUD, India Post auto-fill & Excel bulk upload
+│   │   │   ├── AddReviewRatings/       # Review moderation & admin review authoring
+│   │   │   ├── BulkColorsUpload/       # Color palette Excel/CSV import & live swatch directory
+│   │   │   ├── Categories/             # Main category & sub-category management
+│   │   │   ├── Coupons/                # Promotional coupons, rules & targeting
+│   │   │   ├── Dashboard/              # Refactored Store Intelligence (useDashboard, hero & grouped KPI cards)
+│   │   │   ├── Login/                  # Standalone admin login page
+│   │   │   ├── Orders/                 # Order processing lifecycle, filter KPI cards & invoice PDF
+│   │   │   ├── Products/               # Master products + expandable variants + AddNewProduct/AddNewVarient/AddVarients
+│   │   │   ├── SendEmails/             # Rich text email campaign composer & history
+│   │   │   ├── Shipment/               # Logistics tracking & shipment approval
+│   │   │   └── Users/                  # Registered customer directory
+│   │   ├── auth/                       # Customer Login & Register pages
+│   │   ├── cart/                       # Full cart page with free-shipping progress
+│   │   ├── checkout/                   # 3-step checkout (Address -> Payment -> Review) & PhonePe
+│   │   ├── contact/                    # Customer inquiry, shipping & store locator
+│   │   ├── home/                       # VORANO homepage (VHero, VCategories, VBestsellers, VSignatureCollection, VBrandSpotlight, VPromoBanners, VBenefits)
+│   │   ├── payment/                    # PaymentLoading, PaymentSuccess, PaymentFailed
+│   │   ├── product/                    # ProductList & ProductDetail (zoom lens, lightbox, reviews modal)
+│   │   ├── upComingPage/               # Standalone coming-soon page (`/upcoming`)
+│   │   ├── user/                       # Customer account portal (`Dashboard`, `Orders`, `Profile`)
+│   │   └── wishlist/                   # Saved favorites page
+│   ├── pwa/                            # Progressive Web App UI & hooks
+│   │   ├── components/                 # Re-exported modular PWA wrappers
+│   │   ├── IOSInstallGuide.tsx         # Safari "Add to Home Screen" bottom sheet
+│   │   ├── NetworkStatusBar.tsx        # Online/offline live status indicator
+│   │   ├── PWAInstallPrompt.tsx        # Home-page install widget with 10s auto-minimize countdown
+│   │   ├── PWAUpdateToast.tsx          # New service worker version prompt
+│   │   ├── PWA.scss                    # PWA widget styling
+│   │   ├── usePWA.ts                   # beforeinstallprompt, SW lifecycle & online/offline hook
+│   │   └── index.ts                    # Barrel exports
 │   ├── routes/
-│   │   ├── AdminRoutes.jsx     # Admin shell with AdminProvider & ThemeProvider
-│   │   ├── AppRoutes.jsx       # Root router defining all routes & redirects
-│   │   └── UserRoutes.jsx      # Protected customer portal sub-routes
+│   │   ├── AdminRoutes.jsx             # AdminShell wrapping ThemeProvider + AdminProvider + AdminLayout
+│   │   ├── AppRoutes.jsx               # Root route table & AdminGuard / AdminLoginGuard
+│   │   ├── UserGuard.jsx               # Customer auth guard
+│   │   └── UserRoutes.jsx              # Protected `/user/*` routes
 │   ├── services/
-│   │   ├── api.js              # Generic API request wrapper
-│   │   ├── apiClients.js       # Auth helpers (admin/user token management)
-│   │   └── productApi.js       # Offline-tolerant product caching layer
-│   ├── Styles/                 # Global styling, Sass mixins, and design tokens
-│   │   ├── ColorCodes.scss     # Hex color mapping & palette definitions
-│   │   ├── Mixins.scss         # Responsive breakpoints, containers & flexbox
-│   │   ├── _breakpoints.scss   # Breakpoint constants
-│   │   ├── _typography.scss    # Font definitions (DM Sans, Playfair Display)
-│   │   └── global.scss         # Global CSS resets and base styles
+│   │   ├── api.js                      # Base fetch wrapper
+│   │   ├── apiClients.js               # Admin & user localStorage auth helpers
+│   │   └── productApi.js               # Offline-tolerant product storage fallback
+│   ├── shims/mui/                      # Zero-MUI drop-in React/SCSS implementations of @mui/* & @emotion/*
+│   ├── Styles/                         # Global styles, color palette tokens, mixins & toast overrides
 │   ├── theme/
-│   │   └── adminTheme.js       # Custom MUI theme (Navy & Accent Blue)
+│   │   └── adminTheme.js               # Theme tokens for AdminShell
 │   └── utils/
-│       ├── adminValidation.js  # Validation helpers for admin forms
-│       ├── apiDebug.js         # Console logging formatter for API calls
-│       ├── seo.js              # Title, description, and JSON-LD builders
-│       ├── slug.js             # SEO slug generator & title casing
-│       ├── toastNotify.js      # Unified Toastify notification wrapper
-│       └── validators.js       # Customer forms & checkout validators
-├── index.html
+│       ├── adminValidation.js          # Admin form validation helpers
+│       ├── apiDebug.js                 # Structured console API debugger
+│       ├── numberValidation.js         # Non-negative & positive number validation across admin/web forms
+│       ├── seo.js                      # Title, meta description, canonical & JSON-LD builders
+│       ├── slug.js                     # SEO product slug & title casing helpers
+│       ├── toastNotify.js              # Toastify notification wrapper
+│       └── validators.js               # Checkout, shipping & numeric input key/paste guards
+├── eslint.config.js
+├── index.html                          # Root HTML with PWA meta tags & early SW/prompt capture
 ├── package.json
-├── vite.config.ts
-└── sql.sql                     # Production MySQL schema definitions
+├── tsconfig.json
+└── vite.config.ts                      # Vite 8 config with muiShimPlugin & /smc dev proxy
 ```
 
 ---
 
-## Design System & Styling (VORANO)
+## Design System & Styling (VORANO & Zero-MUI Shim)
 
-The application features the **VORANO 2026 Redesign System**, bringing high-end luxury e-commerce aesthetics to the platform:
+- **VORANO Storefront System:**
+  - Typography: `Playfair Display` (editorial headings), `Space Grotesk` / `Inter` / `DM Sans` (body & UI).
+  - Container standard: `1440px` desktop max width, `1.75rem` (`28px`) padding, `@media (max-width: 900px)` tablet breakpoint.
+- **Zero-MUI Compatibility Layer (`src/shims/mui/` + `vite.config.ts`):**
+  - Instead of bundling heavy external `@mui/material`, `@mui/icons-material`, or `@emotion/*` packages, `muiShimPlugin()` in `vite.config.ts` resolves all MUI imports to lightweight pure React + SCSS components (`Dialog`, `TextField`, `Tooltip`, `Alert`, `Autocomplete`, `Pagination`, etc.) paired with `lucide-react`.
+- **Pure-White Admin UI & Custom Controls:**
+  - Admin pages, cards, tables, and modals enforce a clean pure-white (`#ffffff`) background with `#e2e8f0` hairline borders.
+  - **`SearchableDropdown` (`src/components/SearchableDropdown/`):** Floating notched border label, integrated top search input, keyboard navigation, clear button, and built-in circular color swatch + monospace hex code badges.
+  - **`TableComponent` (`src/components/TableComponent/`):** Zero-MUI responsive table supporting both client-side and server-side pagination, loading skeletons, and status pills.
 
-- **Typography:**
-  - Headings: `Playfair Display`, serif — editorial luxury feeling.
-  - Body & UI: `DM Sans`, sans-serif — modern legibility.
-- **Layout Standards:**
-  - Standard desktop container width: `1440px`.
-  - Container horizontal padding: `1.75rem` (`28px`), matching navigation headers.
-  - Standardized tablet breakpoint: `@media (max-width: 900px)` with `1rem` (`16px`) padding.
-- **Custom UI Components:**
-  - `CustomDropdown`: Accessible dropdown selection with animation and smooth state transitions.
-  - `CustomSelect`: Form select styling with gold/navy active states.
-  - `CartDrawer`: Slide-out mini-cart drawer triggering immediately upon item addition.
+---
+
+## Progressive Web App (PWA)
+
+The storefront ships with an installable PWA experience:
+
+- **Manifest (`public/manifest.json`):** Configured with `display: "standalone"`, `start_url: "/"`, adaptive/maskable icons (`192x192`, `512x512`, SVG), wide/narrow screenshots, and app shortcuts (*New Arrivals*, *School Bags*, *Backpacks*, *Cart*).
+- **Service Worker (`public/sw.js` — `smc-v1.0.0`):**
+  - **Precache & Cache-First:** App shell, offline page (`/offline.html`), and core icons/assets.
+  - **Stale-While-Revalidate:** Media & image cache with LRU size limit (`MAX_IMAGE_ENTRIES = 120`).
+  - **Network-First:** Page navigation with `/offline.html` fallback when offline.
+  - **Strictly Network-Only:** Sensitive endpoints (`/checkout`, `/api/payment`, `/api/checkout`, `/api/auth`, `/api/user`, `/orders/create`, `razorpay`, `stripe`, `paypal`) are never cached.
+- **Home-Page Install Prompt Scope:**
+  - `index.html` captures `beforeinstallprompt` early and registers `/sw.js`.
+  - Both `PWAInstallPrompt.tsx` (10-second auto-minimize floating widget) and the `Header` install buttons currently display **only on the website Home Page routes** (`/`, `/home`, `/uat`, `/uat/`), keeping inner pages and the `/admin/*` panel unobstructed.
+- **Connectivity & Updates:** `NetworkStatusBar` alerts users when offline/restored, `IOSInstallGuide` assists Safari users, and `PWAUpdateToast` triggers `SKIP_WAITING` for new releases.
 
 ---
 
@@ -215,238 +267,98 @@ The application features the **VORANO 2026 Redesign System**, bringing high-end 
 
 | Route | Page | Description |
 |---|---|---|
-| `/` | `UpcomingPage` | Launch splash / coming-soon landing page |
-| `/home`, `/uat/` | `HomePage` | VORANO luxury homepage with dynamic sections |
-| `/products` | `ProductList` | Search, sorting, price range, and category filtering |
-| `/products/:slug` | `ProductDetail` | Detail view with 2x2 mosaic, zoom lens, and review modal |
-| `/products/school-bags` | `ProductList` | Filtered view for school bags |
-| `/products/purses` | `ProductList` | Filtered view for women's purses |
-| `/products/wallets` | `ProductList` | Filtered view for wallets |
-| `/products/new-arrivals` | `ProductList` | Filtered view for newest additions |
-| `/cart` | `CartPage` | Full cart view with steppers and free-shipping meter |
-| `/checkout` | `CheckoutPage` | 3-step checkout with address validation & PhonePe redirect |
-| `/wishlist` | `WishlistPage` | Saved favorites with one-click move to cart |
-| `/payment/loading` | `PaymentLoadingPage` | Polls PhonePe merchant order status |
-| `/payment/success` | `PaymentSuccessPage` | Order confirmed screen with summary |
-| `/payment/failed` | `PaymentFailedPage` | Payment failure warning with retry prompt |
-| `/login` | `LoginPage` | Customer login with email/password validation |
-| `/register` | `RegisterPage` | Customer registration |
-| `/about`, `/craftsmanship`, `/sustainability`, `/care-guide` | `AboutPage` | Brand heritage, craft, and policies |
-| `/contact`, `/shipping-returns`, `/store-locator` | `ContactPage` | Inquiries, shipping info, and contact form |
+| `/`, `/home`, `/uat`, `/uat/` | `HomePage` | VORANO luxury homepage with curated storefront sections |
+| `/upcoming` | `UpcomingPage` | Standalone launch / coming-soon page |
+| `/products` | `ProductList` | Search, sorting, price range, brand (`Vorano`/`Imported`), and category filters |
+| `/products/:slug` | `ProductDetail` | 2×2 mosaic gallery, magnifying lens zoom, lightbox, swatches, pincode & reviews |
+| `/products/school-bags`, `/products/purses`, `/products/wallets`, `/products/new-arrivals` | `ProductList` | Dedicated collection/category entry routes |
+| `/cart` | `CartPage` | Cart items, quantity steppers, tax & free-shipping progress meter |
+| `/checkout` | `CheckoutPage` | 3-step checkout (Address → Payment → Review) with PhonePe redirect |
+| `/wishlist` | `WishlistPage` | Saved favorites with quick move-to-cart |
+| `/payment/loading` | `PaymentLoadingPage` | Polls PhonePe merchant order payment status |
+| `/payment/success` | `PaymentSuccessPage` | Order confirmation screen |
+| `/payment/failed` | `PaymentFailedPage` | Payment failure screen with retry link |
+| `/login` | `LoginPage` | Customer authentication |
+| `/register`, `/signup` | `RegisterPage` | Customer account registration |
+| `/about`, `/craftsmanship`, `/sustainability`, `/privacy-policy`, `/care-guide` | `AboutPage` | Brand heritage, craft, sustainability, and care guide |
+| `/contact`, `/shipping-returns`, `/store-locator` | `ContactPage` | Customer support form, shipping policy, and showroom details |
 
 ### Key Storefront Features
 
-1. **VORANO Homepage Sections:**
-   - `VHero`: High-impact banner with CTA directing to curated collections.
-   - `VCategories`: Visual circular and card category navigators.
-   - `VBestsellers`: Live-fetched grid of top-performing items with instant add-to-cart.
-   - `VPromoBanners`: Promotional campaign cards with coupon highlights.
-   - `VBenefits`: Trust badges (free delivery, authentic quality, secure payment).
-2. **Interactive Product Detail Page:**
-   - **2×2 Image Mosaic:** Dynamic mosaic layout for product variants.
-   - **Magnifying Lens Zoom:** Flipkart/Amazon-style interactive lens zoom portal tracking cursor movements.
-   - **Full Lightbox:** High-resolution full-screen viewer with thumbnail navigation and keyboard arrow keys.
-   - **Variant & Color Swatch Switcher:** Live color switches dynamically swapping image galleries, prices, discounts, and inventory counts.
-   - **Pincode Delivery Check:** Live serviceability validation via `checkPincode.php` with estimated delivery timelines.
-   - **Customer Reviews Modal:** Two-mode dialog allowing visitors to read approved reviews and submit new ratings (1-5 stars) with comments.
-3. **Cart & Slide-out Mini-Cart Drawer:**
-   - Persistent storage across reloads via `smc_cart` in `localStorage`.
-   - Real-time tax (8%) and shipping charges calculation (Free shipping above ₹5,000).
-   - Instant cart drawer slide-out on adding any product, avoiding disruptive page navigations.
-4. **Checkout & PhonePe Gateway Integration:**
-   - 3-step flow: Address Entry -> Payment Mode Selection -> Review & Confirmation.
-   - Pre-fills delivery pincode from product detail interactions.
-   - Redirects to PhonePe gateway for online transactions, supported by payment status polling.
+1. **VORANO Homepage Composition (`src/pages/home/index.jsx`):**
+   - Renders `VHero` → `VCategories` → `VBestsellers` → `VSignatureCollection` → `VBrandSpotlight` → `VPromoBanners` → `VBenefits`.
+   - Sticky `Header` features an **Imported / Vorano** collection toggle, contextual search bar, wishlist badge, cart drawer button, and mobile `BottomNav` / `NavDrawer`.
+2. **Interactive Product Detail Page (`src/pages/product/ProductDetail/`):**
+   - **2×2 Image Mosaic & Magnifying Lens Zoom:** Real-time cursor-tracked `2.6×` optical zoom portal with safe CSS background URL escaping (`formatBgUrl`).
+   - **Full-Screen Lightbox:** High-resolution gallery viewer with thumbnail strip and `ArrowLeft`/`ArrowRight`/`Escape` keyboard controls.
+   - **Live Variant & Color Swatches:** Dynamic switching of gallery images, MRP, selling price, discount, SKU, and stock.
+   - **Pincode Serviceability & Reviews Modal:** Real-time pincode delivery check (`checkPincode.php`) and customer review viewer/submission dialog.
+3. **Cart & Slide-Out Cart Drawer (`CartContext` + `CartDrawer`):**
+   - Persisted via `smc_cart` and `smc_wishlist` in `localStorage`.
+   - Automatic `8%` tax estimation and free-shipping threshold (`₹5,000`).
+4. **Checkout & PhonePe Integration:**
+   - Validated 3-step flow (`Address → Payment → Review`) creating orders via `CreateOrderOnline.php` and polling completion at `/payment/loading`.
 
 ---
 
 ## Customer User Portal
 
-Accessible under `/user/*` and protected by authentication guards (`isUserAuthenticated()`):
+Accessible under `/user/*` and protected by `UserGuard`:
 
 | Route | Page | Description |
 |---|---|---|
-| `/user/dashboard` | `UserDashboardPage` | Metrics overview (Total Orders, Total Spent, In Transit, Delivered) & recent orders |
-| `/user/orders` | `UserOrders` | Paginated orders list with interactive 4-step delivery progress stepper |
-| `/user/profile` | `UserProfile` | Personal details editor and password change form |
-
-### Key Portal Features
-- **UserLayout:** Custom customer portal shell featuring `UserSidebar` and `UserTopbar`.
-- **Delivery Progress Stepper:** Visual tracking from *Confirmed* -> *Processing* -> *In Transit* -> *Delivered* (or *Cancelled*).
-- **Invoice Re-print:** Ability to download or view order receipts.
-- **Shortcuts:** `/dashboard`, `/orders`, and `/profile` automatically redirect to their respective `/user/*` sub-routes.
+| `/user/dashboard` (or `/dashboard`) | `UserDashboardPage` | Account KPI metrics, order overview, recent addresses, wishlist & tracking |
+| `/user/orders` (or `/orders`) | `UserOrders` | Paginated order history with interactive delivery progress stepper |
+| `/user/profile` (or `/profile`) | `UserProfile` | Profile editor, saved shipping addresses (`AddressTab`), and password tab |
+| `/user/security` | `UserProfile` | Direct link to Security / Password tab (`initialTab={1}`) |
+| `/user/wishlist` | `WishlistPage` | Customer portal wishlist view |
+| `/user/cart` | `CartPage` | Customer portal cart view |
 
 ---
 
 ## Admin Management Panel
 
-A protected dashboard accessible at `/admin/*`, styled with an enterprise navy/gold MUI theme (`adminTheme.js`):
+Protected by `AdminGuard` under `/admin/*`, featuring a pure-white (`#ffffff`) SaaS UI, dark navigation `Sidebar` with hover flyouts, and `AdminHeader` with live pending-review alerts.
 
-### Admin Pages & Navigation
+### Admin Routes
 
 | Route | Page | Description |
 |---|---|---|
-| `/admin/login` | `AdminLoginPage` | Standalone branded admin login screen |
-| `/admin/dashboard` | `DashboardPage` | Overview of gross sales, orders count, products, and registered users |
-| `/admin/products` | `ProductsPage` | Master product catalog with expandable variant rows and status filters |
-| `/admin/add-variant` | `AddVarientsPage` | Dedicated variant management page with product selector & bulk variant creator |
-| `/admin/categories` | `CategoriesPage` | Main categories and sub-categories management with media uploads |
-| `/admin/orders` | `OrdersPage` | Full lifecycle order processing, status filter cards, and invoice generation |
-| `/admin/users` | `UsersPage` | Registered customer directory with debounced search and pagination |
-| `/admin/shipments` | `ShipmentPage` | Courier shipment tracking, status approvals, and search |
-| `/admin/pincodes`, `/admin/add-pin-code` | `PincodePage` | Serviceable pincodes manager with India Post auto-fill & Excel upload |
-| `/admin/bulk-upload-colors` | `BulkColorsUploadPage` | Bulk import of color palettes via Excel/CSV with downloadable templates |
-| `/admin/reviews` | `AddReviewRatingsPage` | Product review moderation (approve, edit, delete, or create admin reviews) |
-| `/admin/coupons` | `CouponsPage` | Promotional discount code manager with usage rules and user targeting |
-| `/admin/send-emails` | `SendEmailsPage` | Marketing email campaign composer with Rich Text Editor and audience targeting |
+| `/admin/login` | `AdminLoginPage` | Standalone branded admin sign-in |
+| `/admin/dashboard` | `DashboardPage` | Store Intelligence KPI cards (hero Revenue & Orders spotlights + 12 grouped metrics) |
+| `/admin/products` | `ProductsPage` | Master products table with expandable variants drawer and status filters |
+| `/admin/add-variant` | `AddVarientsPage` | Dedicated variant manager with searchable master-product selector & bulk staging |
+| `/admin/categories` | `CategoriesPage` | Main categories and sub-categories CRUD with image uploads |
+| `/admin/orders` | `OrdersPage` | Order lifecycle workflow, 6-card KPI filter strip, invoice PDF & Ready-to-Dispatch |
+| `/admin/users` | `UsersPage` | Registered customer directory with search and pagination |
+| `/admin/shipments` | `ShipmentPage` | Shipment tracking & status approvals |
+| `/admin/pincodes`, `/admin/add-pin-code` | `PincodePage` | Pincode manager with India Post auto-fill & Excel bulk upload |
+| `/admin/bulk-upload-colors` | `BulkColorsUploadPage` | Color palette Excel/CSV import with downloadable template & swatches |
+| `/admin/reviews` | `AddReviewRatingsPage` | Customer review moderation & official admin review creation |
+| `/admin/coupons` | `CouponsPage` | Promotional coupon builder with product/user targeting |
+| `/admin/send-emails` | `SendEmailsPage` | Rich text email marketing campaigns & analytics |
 
-### Detailed Admin Module Breakdown
+### Key Admin Highlights
 
-#### 1. Products & Variants Management
-- **Master Product Creation:** Name, brand, category, GST %, material, pattern, gender, capacity (L), net weight, recommended age, features (multi-select chips), descriptions, and homepage hero banner toggles.
-- **Variant Submenu Navigation:** Hover flyout submenu on the sidebar with quick links to *Master Products* and *Add Variant*.
-- **Bulk Variant Creation:** Variant editor per product with dynamic color picker, size selection, MRP, discount percentage, auto-calculated selling price, stock, and multi-image uploads.
-- **Live Variant Colors:** Colors fetched dynamically from the database (`GetColorToProductsVarients.php`).
-
-#### 2. Categories & Sub-Categories
-- Create main parent categories with custom image uploads (`createMainCategory.php`).
-- Create nested sub-categories linked to parent categories (`CreateCategory.php`).
-- Data table with thumbnails, category IDs (`SMC-CATE-XXXX`), and status chips.
-
-#### 3. Order Processing & Dispatch
-- **Status Filter Cards:** High-level metrics for *Total*, *Accepted*, *To Pack*, *In Transit*, *Completed*, and *Cancelled*.
-- **Action Lifecycle:**
-  - *Accepted* -> Approve or Reject with reason note.
-  - *To Pack* -> Generate official PDF invoice (`GenerateAdminInvoice.php`) -> Enable Ready to Dispatch (RTD).
-  - *Ready to Dispatch* -> Mark ready for courier pickup.
-
-#### 4. Pincode Management & India Post Auto-Lookup
-- Single pincode addition with automated State and City resolution using the **India Post API** (`api.postalpincode.in`).
-- **Bulk Upload:** Upload entire spreadsheets (`.xlsx`, `.xls`, `.csv`) processed client-side via `xlsx` and submitted to `BulkUploadPincodes.php`.
-
-#### 5. Color Code Bulk Import
-- Downloadable Excel template pre-formatted with `color_name`, `hex_code`, and `description`.
-- Bulk upload with client-side parsing into CSV blobs and server-side ingestion (`BulkUploadColors.php`).
-- Visual color code preview table with circular swatch rendering.
-
-#### 6. Reviews & Ratings Moderation
-- Table view of all customer submissions (`GetAllReviews.php`).
-- Toggle status between Active (1) and Hidden (0).
-- Admin ability to author official reviews with `review_from = 1`.
-
-#### 7. Coupons & Promotions
-- Create discount codes with percentage discounts (1%–100%).
-- Rules: minimum order amount, maximum redemption count, and expiration date.
-- Target restrictions: Restrict coupon to specific product IDs or specific user IDs/emails.
-- Real-time coupon redemption logs (`coupon_history`).
-
-#### 8. Email Marketing Campaigns (`SendEmails`)
-- **Rich Text Editor (RTE):** Built-in WYSIWYG editor supporting font sizes, bold, italic, underline, strikethrough, alignments, and lists without external dependencies.
-- **Banner Upload:** Direct banner image attachment (up to 2MB).
-- **Target Audience Filtering:**
-  - `all_users`: All registered members.
-  - `all_customers`: Users with at least one order.
-  - `inactive_users`: Dormant users (30+ days inactive).
-  - `custom`: Direct comma-separated list of target emails.
-- **Campaign Analytics:** Track total recipients, successfully sent, failed counts, and view campaign previews in modal.
-
----
-
-## Database Schema (`sql.sql`)
-
-The repository includes `sql.sql`, defining production tables supporting advanced admin modules:
-
-```sql
--- 1. Color Palettes
-CREATE TABLE colors (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    code VARCHAR(50) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY unique_code (code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 2. Product Reviews & Ratings
-CREATE TABLE product_reviews (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    product_id VARCHAR(50) NOT NULL,
-    product_name VARCHAR(255) DEFAULT NULL,
-    variant_id VARCHAR(50) DEFAULT NULL,
-    rating DECIMAL(2,1) NOT NULL,
-    review_text TEXT DEFAULT NULL,
-    user_name VARCHAR(100) DEFAULT NULL,
-    user_email VARCHAR(150) DEFAULT NULL,
-    status TINYINT(1) NOT NULL DEFAULT 1,          -- 1 = active, 0 = hidden
-    review_from TINYINT(1) NOT NULL DEFAULT 0,     -- 0 = customer, 1 = admin
-    updated_text_review TEXT DEFAULT NULL,
-    updated_rating DECIMAL(2,1) DEFAULT NULL,
-    mobile_number VARCHAR(20) DEFAULT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_product_id (product_id),
-    INDEX idx_rating (rating),
-    INDEX idx_review_from (review_from)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 3. Promotional Coupons
-CREATE TABLE coupons (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    coupon_code VARCHAR(50) NOT NULL UNIQUE,
-    discount_percent DECIMAL(5,2) NOT NULL,
-    min_order_amount DECIMAL(10,2) DEFAULT 0.00,
-    max_uses INT DEFAULT NULL,
-    redemptions INT DEFAULT 0,
-    expiry_date DATE DEFAULT NULL,
-    is_active TINYINT(1) DEFAULT 1,
-    product_ids TEXT DEFAULT NULL,                 -- Stored as JSON: [9098, 8413]
-    user_ids TEXT DEFAULT NULL,                    -- Stored as JSON: [12, 45]
-    user_emails TEXT DEFAULT NULL,                 -- Stored as JSON
-    created_by_user_id INT DEFAULT NULL,
-    created_by_email VARCHAR(100) DEFAULT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
--- 4. Coupon Redemption History
-CREATE TABLE coupon_history (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    coupon_id INT NOT NULL,
-    coupon_code VARCHAR(50) NOT NULL,
-    user_id INT NOT NULL,
-    user_email VARCHAR(100) DEFAULT NULL,
-    order_id INT DEFAULT NULL,
-    order_amount DECIMAL(10,2) DEFAULT NULL,
-    discount_amount DECIMAL(10,2) DEFAULT NULL,
-    redeemed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (coupon_id) REFERENCES coupons(id) ON DELETE CASCADE
-);
-
--- 5. Email Marketing Campaigns
-CREATE TABLE email_campaigns (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    subject VARCHAR(255) NOT NULL,
-    email_body LONGTEXT NOT NULL,
-    banner_image VARCHAR(255) DEFAULT NULL,
-    recipient_type VARCHAR(50) NOT NULL,          -- all_users, all_customers, inactive_users, custom
-    custom_emails TEXT DEFAULT NULL,
-    email_footer VARCHAR(255) DEFAULT 'Shree Mahaveer Collections | Unsubscribe',
-    total_recipients INT DEFAULT 0,
-    total_sent INT DEFAULT 0,
-    total_failed INT DEFAULT 0,
-    status VARCHAR(20) DEFAULT 'draft',           -- draft, sending, completed, failed
-    created_by_user_id INT DEFAULT NULL,
-    created_by_email VARCHAR(100) DEFAULT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    sent_at TIMESTAMP NULL DEFAULT NULL
-);
-```
+- **Store Intelligence Dashboard (`src/pages/admin/Dashboard/`):**
+  - Cleanly separated into [`useDashboard.js`](src/pages/admin/Dashboard/useDashboard.js), [`DashboardData.js`](src/pages/admin/Dashboard/DashboardData.js), [`index.jsx`](src/pages/admin/Dashboard/index.jsx), and [`style.scss`](src/pages/admin/Dashboard/style.scss).
+  - Features a 2-column Hero Spotlight (**Total Revenue** with Avg. Order Value & Delivery Rate; **Total Orders** with segmented pipeline progress bar) and 3 symmetrical 4-column card groups (**Order Pipeline**, **Catalog & Inventory**, **Customers & Reviews**), pure-white shimmer skeleton loader, and manual Refresh control.
+- **Master Product Creation (`AddNewProduct`):**
+  - Defaults GST to `18%` (`DEFAULT_GST = '18'`), validates numeric fields against negative inputs (`numberValidation.js`), and uses `SearchableDropdown` for category selection.
+- **Product Variants Management (`AddVarients` & `AddNewVarient`):**
+  - Searchable master product selection (`SearchableDropdown`) and custom `SKU ID` field (30–50 characters).
+  - Live color selection from `GetColorToProductsVarients.php` rendered via `SearchableDropdown` with circular color swatches and hex codes.
+  - First uploaded variant image automatically becomes primary `main_img`, with remaining slots sent as `images[]` / `other_images[]`.
+  - Deletion uses a rich confirmation `<Dialog>` (displaying Product ID, Variant ID, SKU ID, swatch, and stock), sends `product_id` alongside variant identifiers in both URL params and JSON body, and reports status via `react-toastify`.
+- **Pincodes, Colors, Reviews, Coupons & Email Campaigns:**
+  - India Post (`api.postalpincode.in`) state/city auto-resolution and `xlsx` bulk imports for pincodes and color palettes.
+  - Built-in Rich Text Editor (`SendEmails`), customer audience filtering (`all_users`, `all_customers`, `inactive_users`, `custom`), and review moderation notifications in `AdminHeader`.
 
 ---
 
 ## Complete API Endpoints Directory
 
-All endpoints are built relative to `BASE_URL` defined in `src/Config/ApiConfig.js`.
+All endpoints resolve relative to `BASE_URL` in `src/Config/ApiConfig.js` and are centralized in `src/Config/UrlsConfig.js`:
 
 ### 1. Customer & Authentication Endpoints
 
@@ -460,6 +372,8 @@ All endpoints are built relative to `BASE_URL` defined in `src/Config/ApiConfig.
 | **User** | Get Profile | GET | `smc/user/api/GetUserProfileDetails.php` |
 | **User** | Update Profile | POST | `smc/user/api/userProfileUpdate.php` |
 | **User** | Update Password | POST | `smc/user/api/userPasswordUpdate.php` |
+| **User** | Save Shipping Address | POST | `smc/user/api/SaveUserAddress.php` |
+| **User** | List Shipping Addresses | GET | `smc/user/api/GetUserAddresses.php` |
 
 ### 2. Storefront Web Endpoints
 
@@ -485,16 +399,16 @@ All endpoints are built relative to `BASE_URL` defined in `src/Config/ApiConfig.
 | **Products** | Update Master Product | POST multipart | `smc/admin/api/UpdateProducts.php` |
 | **Products** | Delete Master Product | POST JSON | `smc/admin/api/DeleteProducts.php` |
 | **Variants** | Fetch Product Variants | GET | `smc/admin/api/GetProductVariants.php?product_id=` |
-| **Variants** | Bulk Create Variants | POST multipart | `smc/admin/api/CreateProductVariant.php` |
+| **Variants** | Bulk/Create Variants | POST multipart | `smc/admin/api/CreateProductVariant.php` |
 | **Variants** | Update Variant | POST multipart | `smc/admin/api/UpdateProductVariant.php` |
-| **Variants** | Delete Variant | POST JSON | `smc/admin/api/DeleteProductVariant.php` |
+| **Variants** | Delete Variant | POST JSON + Query | `smc/admin/api/DeleteProductVariant.php` |
 | **Variants** | Get Variant Colors | GET | `smc/admin/api/GetColorToProductsVarients.php` |
-| **Categories**| Fetch Sub-Categories | GET | `smc/admin/api/GetCategory.php` |
-| **Categories**| Create Sub-Category | POST multipart | `smc/admin/api/CreateCategory.php` |
-| **Categories**| Update Sub-Category | POST JSON | `smc/admin/api/UpdateCategory.php` |
-| **Categories**| Delete Sub-Category | DELETE | `smc/admin/api/DeleteCategory.php?category_id=` |
-| **Categories**| Fetch Main Categories | GET | `smc/admin/api/getMainCategories.php` |
-| **Categories**| Create Main Category | POST multipart | `smc/admin/api/createMainCategory.php` |
+| **Categories** | Fetch Sub-Categories | GET | `smc/admin/api/GetCategory.php` |
+| **Categories** | Create Sub-Category | POST multipart | `smc/admin/api/CreateCategory.php` |
+| **Categories** | Update Sub-Category | POST JSON | `smc/admin/api/UpdateCategory.php` |
+| **Categories** | Delete Sub-Category | DELETE | `smc/admin/api/DeleteCategory.php?category_id=` |
+| **Categories** | Fetch Main Categories | GET | `smc/admin/api/getMainCategories.php` |
+| **Categories** | Create Main Category | POST multipart | `smc/admin/api/createMainCategory.php` |
 | **Orders** | Get Order List & Stats | GET | `smc/admin/api/GetOrderDetails.php` |
 | **Orders** | Update Order Status | POST | `smc/admin/api/OrderStatusActions.php` |
 | **Orders** | Generate PDF Invoice | POST | `smc/admin/api/GenerateAdminInvoice.php` |
@@ -507,7 +421,7 @@ All endpoints are built relative to `BASE_URL` defined in `src/Config/ApiConfig.
 | **Pincodes** | Bulk Upload Pincodes | POST multipart | `smc/admin/api/BulkUploadPincodes.php` |
 | **Colors** | Bulk Upload Colors | POST multipart | `smc/admin/api/BulkUploadColors.php` |
 | **Colors** | Get Uploaded Colors | GET | `smc/admin/api/getColorsList.php` |
-| **Reviews** | Get Products for Reviews| GET | `smc/admin/api/getProductDataToReviews.php` |
+| **Reviews** | Get Products for Reviews | GET | `smc/admin/api/getProductDataToReviews.php` |
 | **Reviews** | Get All Reviews List | GET | `smc/admin/api/GetAllReviews.php` |
 | **Reviews** | Update Review / Status | POST | `smc/admin/api/UpdateReviewAndRating.php` |
 | **Reviews** | Delete Review | POST | `smc/admin/api/DeleteReview.php` |
@@ -515,8 +429,8 @@ All endpoints are built relative to `BASE_URL` defined in `src/Config/ApiConfig.
 | **Coupons** | Get Coupons List | GET | `smc/admin/api/GetCoupanLists.php` |
 | **Coupons** | Update Coupon | POST JSON | `smc/admin/api/UpdateCoupon.php` |
 | **Coupons** | Delete Coupon | POST JSON | `smc/admin/api/DeleteCoupon.php` |
-| **Campaigns**| Create / Send Campaign | POST multipart | `smc/admin/api/CreateEmailCampaign.php` |
-| **Campaigns**| Fetch Campaigns History| GET | `smc/admin/api/GetEmailCampaigns.php` |
+| **Campaigns** | Create / Send Campaign | POST multipart | `smc/admin/api/CreateEmailCampaign.php` |
+| **Campaigns** | Fetch Campaigns History | GET | `smc/admin/api/GetEmailCampaigns.php` |
 
 ---
 
@@ -526,10 +440,12 @@ All endpoints are built relative to `BASE_URL` defined in `src/Config/ApiConfig.
 |---|---|---|---|
 | `smc_cart` | Storefront | `localStorage` via `CartContext` | Persists cart items, quantities, and selected variants |
 | `smc_wishlist` | Storefront | `localStorage` via `CartContext` | Persists saved wishlist product IDs and details |
-| `user_logged_in` | User Portal | `localStorage` via `apiClients` | Boolean flag indicating customer session |
+| `smc_pwa_install_dismissed_until` | PWA | `localStorage` via `usePWA` | Stores temporary dismissal expiry timestamp for install banner |
+| `schoolbags_products` | Fallback | `localStorage` via `productApi.js` | Offline-tolerant local product fallback store |
+| `user_logged_in` | User Portal | `localStorage` via `apiClients` | Customer session authentication flag |
 | `user_token` | User Portal | `localStorage` via `apiClients` | Customer session authentication token |
 | `user_profile` | User Portal | `localStorage` via `apiClients` | Cached customer profile object |
-| `admin_logged_in`| Admin Panel | `localStorage` via `apiClients` | Boolean flag indicating admin authentication |
+| `admin_logged_in` | Admin Panel | `localStorage` via `apiClients` | Admin session authentication flag |
 | `admin_token` | Admin Panel | `localStorage` via `apiClients` | Admin Bearer authentication token |
 | `admin_user` | Admin Panel | `localStorage` via `apiClients` | Cached admin user profile details |
 
@@ -537,27 +453,22 @@ All endpoints are built relative to `BASE_URL` defined in `src/Config/ApiConfig.
 
 ## SEO & Open Graph
 
-- **Provider:** `react-helmet-async` wraps the entire root application in `App.jsx`.
+- **Provider:** `react-helmet-async` wraps the entire root application in `src/App.jsx`.
 - **Product Detail Pages (`ProductDetailSeo`):**
-  - Dynamic `<title>`: Product name + Category + Brand.
-  - Dynamic `<meta name="description">`: Extracted from short/full product description.
-  - Canonical URL resolution.
-  - Open Graph tags (`og:title`, `og:description`, `og:image`, `og:price:amount`, `og:price:currency`).
-  - Twitter Card integration (`summary_large_image`).
-  - Google Structured Data: `Product` schema and `BreadcrumbList` JSON-LD.
+  - Dynamic `<title>` (`buildTitle`), `<meta name="description">` (`buildMetaDesc`), and canonical URL (`canonicalUrl`).
+  - Open Graph (`og:title`, `og:description`, `og:image`, `og:price:amount`, `og:price:currency`) and Twitter Card (`summary_large_image`).
+  - JSON-LD `Product` and `BreadcrumbList` structured data (`src/utils/seo.js`).
 - **Product Listing Pages (`ProductListSeo`):**
-  - Category-specific meta titles and descriptions.
-  - `CollectionPage` JSON-LD schema for catalog indexing.
-- **Slug Format:** SEO-friendly slugs containing embedded product identifiers (e.g., `/products/classic-school-bag-smc-00042`).
+  - Category-specific meta titles, descriptions, and `CollectionPage` JSON-LD schema.
+- **Slug Format:** SEO-friendly slugs embedding product IDs (e.g., `/products/classic-school-bag-smc-00042`).
 
 ---
 
 ## Environment Configuration
 
-Environment settings are resolved automatically in `src/Config/ApiConfig.js`:
+Environment URLs are resolved automatically from `window.location.origin` in `src/Config/ApiConfig.js`:
 
 ```javascript
-// Switches automatically based on window.location.origin:
 const ENVIRONMENTS = {
   production: {
     FRONTEND_URL: "https://shreemahaveercollections.com",
@@ -569,10 +480,12 @@ const ENVIRONMENTS = {
   },
   development: {
     FRONTEND_URL: "http://localhost:5173",
-    BASE_URL: "https://shreemahaveercollections.com/apis/v1/", // Can point to http://localhost/
+    BASE_URL: "https://shreemahaveercollections.com/apis/v1/",
   },
 };
 ```
+
+`vite.config.ts` also configures a local `/smc` dev proxy targeting `http://localhost` when testing against a local PHP server.
 
 ---
 
@@ -582,11 +495,11 @@ const ENVIRONMENTS = {
    ```bash
    npm run build
    ```
-   Outputs optimized, tree-shaken static assets to the `dist/` directory.
+   Outputs optimized production assets to the `dist/` directory.
 
 2. **Server SPA Routing:**
-   Configure web servers (Apache, Nginx, or Netlify/Vercel) to route all paths to `index.html`.
-   *(A `public/_redirects` file is included for Netlify/Cloudflare: `/*  /index.html  200`)*.
+   Route all unmatched requests to `index.html`.
+   *(Included `public/_redirects`: `/*  /index.html  200` for Netlify/Cloudflare Pages)*.
 
 3. **Apache `.htaccess` Example:**
    ```apache

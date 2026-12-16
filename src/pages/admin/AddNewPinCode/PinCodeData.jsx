@@ -89,7 +89,7 @@ export function usePincodes() {
       setTotalRecords(result.total_records);
       setTotalPages(result.total_pages);
     } catch (err) {
-      console.error('[usePincodes] fetch error:', err.message);
+      // console.error('[usePincodes] fetch error:', err.message);
       setError(err.message || 'Failed to load pincodes');
       setPincodes([]);
     } finally {

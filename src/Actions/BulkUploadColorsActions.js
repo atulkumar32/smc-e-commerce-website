@@ -13,12 +13,12 @@ import {
 // ── Shared response parser ────────────────────────────────────────────────────
 async function parseResponse(res, tag) {
   const text = await res.text();
-  console.group(`📨 [${tag}] Response — HTTP ${res.status}`);
-  console.log(text.slice(0, 600));
-  console.groupEnd();
+  // console.group(`📨 [${tag}] Response — HTTP ${res.status}`);
+  // console.log(text.slice(0, 600));
+  // console.groupEnd();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) {
-    console.warn(`[${tag}] JSON parse failed:`, e.message);
+    // console.warn(`[${tag}] JSON parse failed:`, e.message);
   }
   return { data, ok: res.ok };
 }
@@ -30,10 +30,10 @@ export const bulkUploadColorsAction = async (file) => {
   const formData = new FormData();
   formData.append('file', file, file.name);
 
-  console.group('📡 [BulkUploadColors] POST');
-  console.log('URL  :', URL_BULK_UPLOAD_COLORS);
-  console.log('file :', file.name, `(${(file.size / 1024).toFixed(1)} KB)`);
-  console.groupEnd();
+  // console.group('📡 [BulkUploadColors] POST');
+  // console.log('URL  :', URL_BULK_UPLOAD_COLORS);
+  // console.log('file :', file.name, `(${(file.size / 1024).toFixed(1)} KB)`);
+  // console.groupEnd();
 
   const res = await fetch(URL_BULK_UPLOAD_COLORS, {
     method: 'POST',
@@ -46,7 +46,7 @@ export const bulkUploadColorsAction = async (file) => {
   // the caller (normaliseUploadResult) decides how to display it.
   if (!ok) throw new Error(data.message || `HTTP ${res.status}`);
 
-  console.log('✅ [BulkUploadColors]', data);
+  // console.log('✅ [BulkUploadColors]', data);
   return data;
 };
 
@@ -62,9 +62,9 @@ export const fetchUploadedColorsAction = async ({
 
   const url = `${URL_GET_UPLOADED_COLORS}?${params.toString()}`;
 
-  console.group('📡 [GetColorsList] GET');
-  console.log('URL:', url);
-  console.groupEnd();
+  // console.group('📡 [GetColorsList] GET');
+  // console.log('URL:', url);
+  // console.groupEnd();
 
   const res = await fetch(url, { method: 'GET' });
   const { data, ok } = await parseResponse(res, 'GetColorsList');
@@ -73,7 +73,7 @@ export const fetchUploadedColorsAction = async ({
 
   const list = Array.isArray(data.data) ? data.data : [];
 
-  console.log(`✅ [GetColorsList] ${list.length} / ${data.total} records`);
+  // console.log(`✅ [GetColorsList] ${list.length} / ${data.total} records`);
 
   return {
     colors:      list,

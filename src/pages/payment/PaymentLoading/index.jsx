@@ -29,7 +29,7 @@ export default function PaymentLoadingPage() {
   const addLog = (msg) => {
     const ts = new Date().toLocaleTimeString();
     setDebugLog((prev) => [...prev.slice(-30), `[${ts}] ${msg}`]);
-    console.log(msg);
+    // console.log(msg);
   };
 
   const doRedirect = (status, msg = '') => {

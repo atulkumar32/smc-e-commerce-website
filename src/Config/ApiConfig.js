@@ -138,30 +138,30 @@ const ENVIRONMENTS = {
 const getEnvironment = () => {
   const currentOrigin = window.location.origin;
 
-  console.group("🌍 API Environment");
-  console.log("Current Origin :", currentOrigin);
+  // console.group("🌍 API Environment");
+  // console.log("Current Origin :", currentOrigin);
 
   if (currentOrigin === ENVIRONMENTS.production.FRONTEND_URL) {
-    console.log("✅ Production Environment");
-    console.groupEnd();
+    // console.log("✅ Production Environment");
+    // console.groupEnd();
     return "production";
   }
 
   if (currentOrigin === ENVIRONMENTS.uat.FRONTEND_URL) {
-    console.log("✅ UAT Environment");
-    console.groupEnd();
+    // console.log("✅ UAT Environment");
+    // console.groupEnd();
     return "uat";
   }
 
   if (currentOrigin === ENVIRONMENTS.development.FRONTEND_URL) {
-    console.log("✅ Development Environment");
-    console.groupEnd();
+    // console.log("✅ Development Environment");
+    // console.groupEnd();
     return "development";
   }
 
-  console.warn("⚠️ Unknown Environment :", currentOrigin);
-  console.log("➡️ Defaulting to Development");
-  console.groupEnd();
+  // console.warn("⚠️ Unknown Environment :", currentOrigin);
+  // console.log("➡️ Defaulting to Development");
+  // console.groupEnd();
 
   return "development";
 };
@@ -173,12 +173,12 @@ export const URL_CONFIG = {
   ENV: CURRENT_ENV,
 };
 
-console.group("🚀 URL Configuration");
-console.log("Environment :", URL_CONFIG.ENV);
-console.log("Frontend URL:", URL_CONFIG.FRONTEND_URL);
-console.log("API Base URL:", URL_CONFIG.BASE_URL);
-console.log("Full Config :", URL_CONFIG);
-console.groupEnd();
+// console.group("🚀 URL Configuration");
+// console.log("Environment :", URL_CONFIG.ENV);
+// console.log("Frontend URL:", URL_CONFIG.FRONTEND_URL);
+// console.log("API Base URL:", URL_CONFIG.BASE_URL);
+// console.log("Full Config :", URL_CONFIG);
+// console.groupEnd();
 
 export const BASE_URL = URL_CONFIG.BASE_URL;
 export const FRONTEND_URL = URL_CONFIG.FRONTEND_URL;

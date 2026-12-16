@@ -51,14 +51,14 @@ function OrderActionDialog({
   const oldStatus = row[statusField] || row.order_status || row.shipment_status || 'pending';
   const displayId = row.order_id || row.tracking_id || row.id || orderId;
 
-  console.group(`🔍 [OrderActionDialog] ID resolution`);
-  console.log('row.order_id   :', row.order_id   || '(empty)');
-  console.log('row.tracking_id:', row.tracking_id || '(empty)');
-  console.log('row.id         :', row.id          || '(empty)');
-  console.log('resolved id    :', orderId, '←', row.order_id ? 'order_id' : row.tracking_id ? 'tracking_id' : 'id');
-  console.log('old_status     :', oldStatus);
-  console.log('action_type    :', actionType);
-  console.groupEnd();
+  // console.group(`🔍 [OrderActionDialog] ID resolution`);
+  // console.log('row.order_id   :', row.order_id   || '(empty)');
+  // console.log('row.tracking_id:', row.tracking_id || '(empty)');
+  // console.log('row.id         :', row.id          || '(empty)');
+  // console.log('resolved id    :', orderId, '←', row.order_id ? 'order_id' : row.tracking_id ? 'tracking_id' : 'id');
+  // console.log('old_status     :', oldStatus);
+  // console.log('action_type    :', actionType);
+  // console.groupEnd();
 
   const handleConfirm = async () => {
     if (!isApprove && !reason.trim()) {

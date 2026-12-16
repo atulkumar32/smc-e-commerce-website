@@ -30,12 +30,12 @@ async function handleResponse(response) {
 
   // Guard against server database errors or PHP exceptions (even if returned with HTTP 200)
   if (cleanText.includes('SQLSTATE') || cleanText.startsWith('Error:')) {
-    console.error('[API Error]', cleanText);
+    // console.error('[API Error]', cleanText);
     throw new Error('Database server connection error. Please refresh or try again in a moment.');
   }
 
   if (cleanText.startsWith('<') && (cleanText.includes('Fatal error') || cleanText.includes('This Page Does Not Exist') || cleanText.includes('404'))) {
-    console.error('[API HTML Error]', cleanText.slice(0, 300));
+    // console.error('[API HTML Error]', cleanText.slice(0, 300));
     throw new Error('API server returned an invalid response. Please contact support.');
   }
 
@@ -44,7 +44,7 @@ async function handleResponse(response) {
     try {
       data = JSON.parse(cleanText);
     } catch {
-      console.warn('[API] Non-JSON payload received:', cleanText.slice(0, 200));
+      // console.warn('[API] Non-JSON payload received:', cleanText.slice(0, 200));
       throw new Error('Invalid response received from server.');
     }
   }

@@ -33,23 +33,27 @@
     <!-- Early PWA Capture & Immediate SW Registration -->
     <script>
       (function() {
+        var homePaths = ['/', '/home', '/uat', '/uat/'];
         window.deferredPwaPrompt = null;
         window.addEventListener('beforeinstallprompt', function(e) {
+          if (homePaths.indexOf(window.location.pathname) === -1) {
+            return;
+          }
           e.preventDefault();
           window.deferredPwaPrompt = e;
           try {
             window.dispatchEvent(new CustomEvent('pwa:install-ready'));
           } catch (_) {}
-          console.log('[PWA] beforeinstallprompt event captured and preserved');
+          // console.log('[PWA] beforeinstallprompt event captured and preserved');
         });
 
         if ('serviceWorker' in navigator) {
           navigator.serviceWorker.register('/sw.js', { scope: '/' })
             .then(function(reg) {
-              console.log('[PWA] Early Service Worker registered with scope:', reg.scope);
+              // console.log('[PWA] Early Service Worker registered with scope:', reg.scope);
             })
             .catch(function(err) {
-              console.warn('[PWA] Early Service Worker registration error:', err);
+              // console.warn('[PWA] Early Service Worker registration error:', err);
             });
         }
       })();

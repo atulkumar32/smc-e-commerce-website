@@ -27,7 +27,7 @@ function resolveApiImage(path) {
     ? `${dirPart}/${encodeURIComponent(filename)}`
     : encodeURIComponent(filename);
   const full = `${MEDIA_BASE}${encoded}`;
-  console.log(`%c[WEB IMG] raw: ${path}`, 'color:#7c3aed', '→ resolved:', full);
+  // console.log(`%c[WEB IMG] raw: ${path}`, 'color:#7c3aed', '→ resolved:', full);
   return full;
 }
 
@@ -92,7 +92,7 @@ function expandProductToVariantCards(product) {
     const image  = resolveApiImage(rawImg);
     const price  = Number(product.selling_price ?? product.price ?? product.mrp ?? 0);
     const mrp    = Number(product.mrp ?? product.price ?? price);
-    console.log(`%c[Card] ${base.productId} (no variants)`, 'color:#059669;font-weight:bold', '→', image || '(no img)');
+    // console.log(`%c[Card] ${base.productId} (no variants)`, 'color:#059669;font-weight:bold', '→', image || '(no img)');
     return [{
       ...base,
       id:            `${base.productId}`,
@@ -112,8 +112,8 @@ function expandProductToVariantCards(product) {
     const image  = resolveApiImage(rawImg);
     const price  = Number(v.selling_price ?? v.discount_price ?? v.mrp ?? 0);
     const mrp    = Number(v.mrp ?? price);
-    console.log(`%c[Card] ${base.productId} · ${v.color_name} (${v.variant_id})`, 'color:#1565c0;font-weight:bold',
-      '\n  raw :', rawImg || '(none)', '\n  url :', image || '(empty)');
+    // console.log(`%c[Card] ${base.productId} · ${v.color_name} (${v.variant_id})`, 'color:#1565c0;font-weight:bold',
+      // '\n  raw :', rawImg || '(none)', '\n  url :', image || '(empty)');
     return {
       ...base,
       // Unique card id = productId + variantId so React keys don't collide
@@ -336,7 +336,7 @@ export function useProductFilter() {
 
       try {
         const data = await fetchWebProductList(hasFilters ? params : null);
-        console.debug('[useProductFilter] fetchWebProductList response:', data);
+        // console.debug('[useProductFilter] fetchWebProductList response:', data);
         if (!isMounted) return;
 
         const apiProducts = Array.isArray(data.products) ? data.products : [];

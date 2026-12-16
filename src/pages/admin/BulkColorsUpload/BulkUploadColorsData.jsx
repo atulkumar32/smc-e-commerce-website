@@ -148,7 +148,7 @@ export function useUploadedColors() {
       setTotal(result.total);
       setTotalPages(result.total_pages);
     } catch (err) {
-      console.error('[useUploadedColors]', err.message);
+      // console.error('[useUploadedColors]', err.message);
       setError(err.message || 'Failed to load colours');
       setColors([]);
     } finally {

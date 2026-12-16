@@ -44,7 +44,7 @@ export const FetchShipmentDetailsAction = async ({
     if (status)    params.set('status',    status);
 
     const url = `${URL_ADMIN_GET_SHIPMENT_DETAILS}?${params.toString()}`;
-    console.log('[FetchShipmentDetails] GET', url);
+    // console.log('[FetchShipmentDetails] GET', url);
 
     const res = await fetch(url);
 
@@ -58,7 +58,7 @@ export const FetchShipmentDetailsAction = async ({
 
     return data;
   } catch (err) {
-    console.error('[FetchShipmentDetails] Error:', err.message);
+    // console.error('[FetchShipmentDetails] Error:', err.message);
     throw err;
   }
 };

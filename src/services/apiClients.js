@@ -20,7 +20,7 @@ export function getAdminUser() {
   try {
     return JSON.parse(raw);
   } catch (err) {
-    console.warn('Unable to parse admin user from localStorage', err);
+    // console.warn('Unable to parse admin user from localStorage', err);
     return null;
   }
 }
@@ -85,7 +85,7 @@ export function getUserProfile() {
   try {
     return JSON.parse(raw);
   } catch (err) {
-    console.warn('Unable to parse user profile from localStorage', err);
+    // console.warn('Unable to parse user profile from localStorage', err);
     return null;
   }
 }

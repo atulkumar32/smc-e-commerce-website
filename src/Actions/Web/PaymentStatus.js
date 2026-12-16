@@ -16,7 +16,7 @@ const url = `${WEB_URLS.PAYMENT_STATUS}?${params.toString()}`;
     });
 
     if (!res.ok) {
-      console.warn(`HTTP Error: ${res.status}`);
+      // console.warn(`HTTP Error: ${res.status}`);
       return { 
         status: 'FAILED', 
         order_id: merchantOrderId, 
@@ -26,7 +26,7 @@ const url = `${WEB_URLS.PAYMENT_STATUS}?${params.toString()}`;
     }
 
     const raw = await res.json();
-    console.log('✅ API Response:', raw);
+    // console.log('✅ API Response:', raw);
 
     // Strong success detection
     const isSuccess = raw.status === true || 
@@ -42,7 +42,7 @@ const url = `${WEB_URLS.PAYMENT_STATUS}?${params.toString()}`;
     };
 
   } catch (err) {
-    console.error('Fetch failed:', err);
+    // console.error('Fetch failed:', err);
     return { 
       status: 'FAILED', 
       order_id: merchantOrderId, 

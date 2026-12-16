@@ -95,9 +95,9 @@ export function useAllVariants() {
         });
       });
       setVariants(flat);
-      console.log(`✅ [useAllVariants] ${flat.length} variants from ${prods.length} products`);
+      // console.log(`✅ [useAllVariants] ${flat.length} variants from ${prods.length} products`);
     } catch (err) {
-      console.error('[useAllVariants]', err.message);
+      // console.error('[useAllVariants]', err.message);
       setError(err.message || 'Failed to load variants');
     } finally {
       setLoading(false);

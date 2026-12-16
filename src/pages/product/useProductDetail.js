@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { MEDIA_BASE } from '../../Config/UrlsConfig';
 import { FetchProductDetailsActions } from '../../Actions/Web/GetProductDetailsActions';
+import { fetchProductsAction } from '../../Actions/ProductUploadAction';
+import { fetchVariantsAction } from '../../Actions/ProductVariantAction';
+import { isAdminAuthenticated } from '../../services/apiClients';
 import { productIdFromSlug } from '../../utils/slug';
 
 // ── Image resolver ────────────────────────────────────────────────────────────
@@ -115,7 +118,7 @@ function mapProductResponse(product) {
     variants,
     variantColors,   // [{ name, hex }] deduplicated
 
-    rating:      Number(product.average_rating ?? product.rating ?? 4) || 4, // if rating value getting the in the api respsoen then same avlue showing i the UI otherwise default 4.5 star rating showing 
+    rating:      Number(product.average_rating ?? product.rating ?? 4) || 4,
     reviewCount: Number(product.total_reviews  ?? product.reviewCount ?? product.review_count ?? 0),
     accordion:   product.accordion || [],
     raw:         product,
@@ -140,19 +143,81 @@ export default function useProductDetail(productId) {
     // Support both plain product_id ("SMC-00004") and SEO slugs
     // ("premium-girls-backpack-smc-00004") — extract the real ID from the slug
     const resolvedId = productIdFromSlug(productId);
+    const isAdminPreview =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('preview') === 'admin';
+
+    async function loadFromAdminMasterCatalog() {
+      const adminResp = await fetchProductsAction();
+      const rawList = Array.isArray(adminResp)
+        ? adminResp
+        : Array.isArray(adminResp?.products)
+        ? adminResp.products
+        : Array.isArray(adminResp?.data)
+        ? adminResp.data
+        : [];
+
+      const normTarget = String(resolvedId || '').trim().toUpperCase();
+      const matched = rawList.find((item) => {
+        const candidates = [item?.product_id, item?.productId, item?.id, item?.slug]
+          .filter(Boolean)
+          .map((v) => String(v).trim().toUpperCase());
+        return candidates.includes(normTarget);
+      });
+
+      if (!matched) return null;
+
+      if (!Array.isArray(matched.variants) || matched.variants.length === 0) {
+        const fetchedVariants = await fetchVariantsAction(
+          matched.product_id || matched.productId || matched.id || resolvedId
+        );
+        if (Array.isArray(fetchedVariants) && fetchedVariants.length > 0) {
+          return { ...matched, variants: fetchedVariants };
+        }
+      }
+
+      return matched;
+    }
 
     async function fetchDetail() {
       setLoading(true);
       setError('');
       try {
+        // When opened from Admin for a draft / 0-variant master product,
+        // load directly from the admin catalog to avoid a 404 on the public API.
+        if (isAdminPreview && isAdminAuthenticated()) {
+          const masterProduct = await loadFromAdminMasterCatalog();
+          if (masterProduct) {
+            if (!active) return;
+            setProduct(mapProductResponse(masterProduct));
+            return;
+          }
+        }
+
         const resp = await fetch(FetchProductDetailsActions(resolvedId), {
           method: 'GET',
           headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
         });
 
-        if (!resp.ok) throw new Error(`Server error: ${resp.status}`);
-        const data = await resp.json();
-        if (!data || data.status === false) throw new Error(data.message || 'Failed to fetch product');
+        let data = {};
+        try {
+          const text = await resp.text();
+          data = text ? JSON.parse(text) : {};
+        } catch {
+          data = {};
+        }
+
+        if (!resp.ok || !data || data.status === false) {
+          if (isAdminAuthenticated()) {
+            const masterProduct = await loadFromAdminMasterCatalog();
+            if (masterProduct) {
+              if (!active) return;
+              setProduct(mapProductResponse(masterProduct));
+              return;
+            }
+          }
+          throw new Error(data.message || `Product not found (${resp.status})`);
+        }
 
         const normalized = mapProductResponse(data.product || data);
         if (!active) return;

@@ -1,4 +1,5 @@
 import { MEDIA_BASE } from '../../../Config/UrlsConfig';
+import { getProductSlug } from '../../../utils/slug';
 
 /**
  * Image resolver for admin products & variants.
@@ -111,6 +112,14 @@ export const parseJson = (val) => {
  * Normalize flag boolean from API (accepts 1, '1', true)
  */
 export const flag = (v) => v === 1 || v === '1' || v === true;
+
+/**
+ * Build storefront SEO product detail path (/products/:slug), matching PLP → PDP navigation
+ */
+export const getProductDetailUrl = (r) => {
+  const slug = getProductSlug(r);
+  return slug ? `/products/${slug}` : '';
+};
 
 /**
  * Extract best thumbnail for product table
