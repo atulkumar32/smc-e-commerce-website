@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Dialog,
   Autocomplete,
@@ -23,6 +23,7 @@ import {
   Sparkles,
   ArrowLeft,
   ChevronRight,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -30,6 +31,7 @@ import CommonInput from '../../../../../components/CommonInput';
 import CommonDropdown from '../../../../../components/CommonDropdown';
 import SearchableDropdown from '../../../../../components/SearchableDropdown';
 import { useAllVariants, useDeleteVariant } from './AddVarientData';
+import { getProductDetailUrl } from '../../ProductData';
 import AddNewVariant from '../AddNewVarient/index.jsx';
 
 import './index.scss';
@@ -523,6 +525,16 @@ function VariantsTable({
                 const displayVid = v.variant_id || v.id || '—';
                 const displayPid = v.product_id || '—';
                 const stockCount = Number(v.stock ?? 0);
+                const baseProductUrl = getProductDetailUrl({
+                  product_id: v.product_id,
+                  product_name: v._product_name,
+                  slug: v._product_slug,
+                });
+                const productDetailUrl = baseProductUrl
+                  ? v._product_status && v._product_status !== 'published'
+                    ? `${baseProductUrl}?preview=admin`
+                    : baseProductUrl
+                  : '';
 
                 return (
                   <tr key={displayVid + i}>
@@ -558,9 +570,24 @@ function VariantsTable({
 
                     {/* Master Product */}
                     <td className="product-cell">
-                      <div className="product-title" title={v._product_name || '—'}>
-                        {v._product_name || '—'}
-                      </div>
+                      {productDetailUrl && v._product_name ? (
+                        <Tooltip title={`Open "${v._product_name}" in new tab`} arrow placement="top">
+                          <Link
+                            to={productDetailUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="product-title-link"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span className="product-title-text">{v._product_name}</span>
+                            <ExternalLink size={12} className="product-link-icon" aria-hidden="true" />
+                          </Link>
+                        </Tooltip>
+                      ) : (
+                        <div className="product-title" title={v._product_name || '—'}>
+                          {v._product_name || '—'}
+                        </div>
+                      )}
                       <CopyPill text={displayPid} label="Product ID" />
                     </td>
 

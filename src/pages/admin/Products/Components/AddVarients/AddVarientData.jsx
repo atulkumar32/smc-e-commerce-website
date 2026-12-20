@@ -88,9 +88,11 @@ export function useAllVariants() {
           const mainImg = imgs.find((i) => i.is_main) || imgs[0];
           flat.push({
             ...v,
-            product_id:    v.product_id || pId,
-            _product_name: pName,
-            _thumb:        resolveImg(mainImg?.image_url || ''),
+            product_id:      v.product_id || pId,
+            _product_name:   pName,
+            _product_status: p.status,
+            _product_slug:   p.slug,
+            _thumb:          resolveImg(mainImg?.image_url || ''),
           });
         });
       });

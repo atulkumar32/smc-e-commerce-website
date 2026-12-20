@@ -147,8 +147,9 @@ export function usePWA() {
       }, 50);
     }
 
-    // 1. Service Worker Ready & Updates Tracking
-    if ('serviceWorker' in navigator && (typeof process === 'undefined' || process.env?.NODE_ENV !== 'test')) {
+    // 1. Service Worker Ready & Updates Tracking (skip during Vite dev server)
+    const isViteDev = typeof import.meta !== 'undefined' && Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+    if (!isViteDev && 'serviceWorker' in navigator && (typeof process === 'undefined' || process.env?.NODE_ENV !== 'test')) {
       navigator.serviceWorker.ready
         .then((registration) => {
           // console.log('[PWA] Active Service Worker scope ready:', registration.scope);

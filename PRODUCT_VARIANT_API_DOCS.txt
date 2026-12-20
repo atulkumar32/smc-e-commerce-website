@@ -1,0 +1,170 @@
+================================================================================
+SHREE MAHAVEER COLLECTIONS (SMC) — ADMIN PRODUCT & VARIANT API DOCUMENTATION
+================================================================================
+
+Base URL: https://shreemahaveercollections.com/apis/v1/
+
+Source References:
+  - src/Config/UrlsConfig.js
+  - src/Actions/ProductUploadAction.js
+  - src/Actions/ProductVariantAction.js
+  - src/pages/admin/Products/AllProductuploadFields.jsx
+  - src/pages/admin/Products/index.jsx
+
+--------------------------------------------------------------------------------
+1. UPDATE MASTER PRODUCT
+--------------------------------------------------------------------------------
+Method       : POST
+Endpoint     : smc/admin/api/UpdateProducts.php
+Full URL     : https://shreemahaveercollections.com/apis/v1/smc/admin/api/UpdateProducts.php
+Content-Type : multipart/form-data (browser sets boundary automatically)
+Action       : updateProductAction(id, payload) in src/Actions/ProductUploadAction.js
+
+Description:
+  Updates an existing master product record by `product_id`.
+  buildFormData() keeps canonical snake_case keys allowed by BACKEND_ALLOWED.
+
+FormData Parameters:
+  - product_id               (string|number, REQUIRED) : Canonical product ID (e.g. "SMC-PROD-001" or numeric ID)
+  - product_name             (string, REQUIRED)        : Product display name
+  - generic_name             (string, optional)        : Generic name (e.g. "Kids Backpack")
+  - brand                    (string, REQUIRED)        : Brand ("Vorano" or "Imported")
+  - category_id              (string, REQUIRED)        : Category ID (e.g. "SMC-CATE-0001")
+  - gst                      (string|number, optional) : GST % (default "18", must be >= 0)
+  - gender                   (string, optional)        : "Boys", "Girls", "Unisex", "Kids Unisex"
+  - material                 (string, optional)        : Fabric/material (e.g. "Polyester", "Nylon")
+  - pattern                  (string, optional)        : Pattern (e.g. "Solid", "Character: Printed Design")
+  - character_name           (string, optional)        : Character theme (e.g. "Spider-Man", "Unicorn")
+  - class_type               (string, optional)        : Class/grade range (e.g. "3 - 4")
+  - backpack_style           (string, optional)        : Style (e.g. "School Bag", "Ergonomic", "Trolley")
+  - capacity                 (string, optional)        : Bag capacity (e.g. "25 L")
+  - net_quantity             (string, optional)        : Pack quantity (e.g. "1 Piece", "Combo - 2")
+  - net_weight               (string, optional)        : Weight range (e.g. "450 - 550 g")
+  - recommended_age          (string, optional)        : Age range (e.g. "6 - 8 Years")
+  - country_of_origin        (string, optional)        : Default "India"
+  - features                 (string JSON, optional)   : JSON array string (e.g. '["Water Resistant"]')
+  - short_description        (string, optional)        : Short product summary
+  - full_description         (string, optional)        : Detailed product description
+  - is_live                  (0|1, optional)           : Storefront live flag
+  - is_new_arrival           (0|1, optional)           : New arrival badge flag
+  - show_in_card_slider      (0|1, optional)           : Homepage slider flag
+  - is_published             (0|1, optional)           : Published flag (1 when status === "published")
+  - is_visible_on_website    (0|1, optional)           : Public storefront visibility flag
+  - homepage_banner_enabled  (0|1, optional)           : Homepage hero banner toggle
+  - status                   (string, optional)        : "draft" or "published"
+
+Example Request (cURL):
+  curl -X POST "https://shreemahaveercollections.com/apis/v1/smc/admin/api/UpdateProducts.php" ^
+    -F "product_id=SMC-PROD-001" ^
+    -F "product_name=Galaxy Star Kids Backpack" ^
+    -F "generic_name=Kids Backpack" ^
+    -F "brand=Vorano" ^
+    -F "category_id=SMC-CATE-0001" ^
+    -F "gst=18" ^
+    -F "gender=Unisex" ^
+    -F "material=Polyester" ^
+    -F "capacity=25 L" ^
+    -F "country_of_origin=India" ^
+    -F "features=[\"Water Resistant\",\"Padded Straps\"]" ^
+    -F "is_live=1" ^
+    -F "is_published=1" ^
+    -F "is_visible_on_website=1" ^
+    -F "status=published"
+
+Example Success Response (200 OK):
+  {
+    "status": true,
+    "message": "Product updated successfully",
+    "product": {
+      "id": 12,
+      "product_id": "SMC-PROD-001",
+      "product_name": "Galaxy Star Kids Backpack",
+      "status": "published"
+    }
+  }
+
+Example Error Response (4xx/5xx or status: false):
+  {
+    "status": false,
+    "message": "Product not found or invalid category_id"
+  }
+
+--------------------------------------------------------------------------------
+2. DELETE MASTER PRODUCT
+--------------------------------------------------------------------------------
+Method       : POST
+Endpoint     : smc/admin/api/DeleteProducts.php
+Full URL     : https://shreemahaveercollections.com/apis/v1/smc/admin/api/DeleteProducts.php
+Content-Type : application/json
+Action       : deleteProductAction(id) in src/Actions/ProductUploadAction.js
+
+Description:
+  Deletes a master product by `id`.
+  Note: In Products/index.jsx (handleConfirmDelete), `pid` resolves from
+  `product.id ?? resolveProductId(product)`.
+
+JSON Request Body:
+  - id  (number|string, REQUIRED) : Product numeric `id` (or `product_id` fallback)
+
+Example Request (cURL):
+  curl -X POST "https://shreemahaveercollections.com/apis/v1/smc/admin/api/DeleteProducts.php" ^
+    -H "Content-Type: application/json" ^
+    -d "{\"id\": 3}"
+
+Example Success Response (200 OK):
+  {
+    "status": true,
+    "message": "Product deleted successfully"
+  }
+
+Example Error Response (4xx/5xx or status: false):
+  {
+    "status": false,
+    "message": "Request failed"
+  }
+
+--------------------------------------------------------------------------------
+3. DELETE PRODUCT VARIANT
+--------------------------------------------------------------------------------
+Method       : POST
+Endpoint     : smc/admin/api/DeleteProductVariant.php
+Full URL     : https://shreemahaveercollections.com/apis/v1/smc/admin/api/DeleteProductVariant.php?product_id=...&variant_id=...&id=...&sku=...&sku_id=...
+Content-Type : application/json
+Action       : deleteVariantAction(variantOrId, productId) in src/Actions/ProductVariantAction.js
+
+Description:
+  Deletes a product variant. Sends both the master `product_id` and unique
+  variant identifiers (`variant_id`, `id`, `sku`, `sku_id`) in BOTH the URL query
+  string and the JSON request body for PHP $_GET and php://input compatibility.
+
+Query Parameters (appended when non-empty):
+  - product_id  (string|number, REQUIRED) : Parent master product ID (e.g. "SMC-PROD-001")
+  - variant_id  (string|number, REQUIRED) : Unique variant identifier
+  - id          (string|number, optional) : Variant primary ID fallback
+  - sku         (string, optional)        : Variant SKU code
+  - sku_id      (string, optional)        : Variant SKU ID alias
+
+JSON Request Body:
+  - product_id  (string|number, REQUIRED) : Parent master product ID
+  - productId   (string|number, optional) : CamelCase alias of product_id
+  - variant_id  (string|number, REQUIRED) : Unique variant identifier
+  - id          (string|number, optional) : Variant primary ID
+  - sku         (string, optional)        : Variant SKU string
+  - sku_id      (string, optional)        : Variant SKU ID string
+
+Example Request (cURL):
+  curl -X POST "https://shreemahaveercollections.com/apis/v1/smc/admin/api/DeleteProductVariant.php?product_id=SMC-PROD-001&variant_id=VAR-104&id=104&sku=SMC-GALAXY-BLUE-001&sku_id=SMC-GALAXY-BLUE-001" ^
+    -H "Content-Type: application/json" ^
+    -d "{\"product_id\":\"SMC-PROD-001\",\"productId\":\"SMC-PROD-001\",\"variant_id\":\"VAR-104\",\"id\":104,\"sku\":\"SMC-GALAXY-BLUE-001\",\"sku_id\":\"SMC-GALAXY-BLUE-001\"}"
+
+Example Success Response (200 OK):
+  {
+    "status": true,
+    "message": "Variant deleted successfully"
+  }
+
+Example Error Response (4xx/5xx or status: false):
+  {
+    "status": false,
+    "message": "Variant not found or missing product_id"
+  }

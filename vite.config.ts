@@ -63,6 +63,7 @@ function muiShimPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/',
   resolve: {
     alias: [
       { find: /^@mui\/material\/styles$/, replacement: path.resolve(__dirname, 'src/shims/mui/styles.js') },

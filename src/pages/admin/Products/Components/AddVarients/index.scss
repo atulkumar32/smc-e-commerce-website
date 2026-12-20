@@ -396,6 +396,52 @@
         white-space: nowrap;
         margin-bottom: 2px;
       }
+
+      .product-title-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 100%;
+        font-weight: 600;
+        color: #0f172a;
+        text-decoration: none;
+        margin-bottom: 2px;
+        transition: color 0.15s ease;
+
+        .product-title-text {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .product-link-icon {
+          flex-shrink: 0;
+          color: #94a3b8;
+          opacity: 0.75;
+          transition: color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        &:hover {
+          color: #2563eb;
+
+          .product-title-text {
+            text-decoration: underline;
+            text-underline-offset: 2px;
+          }
+
+          .product-link-icon {
+            color: #2563eb;
+            opacity: 1;
+            transform: translate(1px, -1px);
+          }
+        }
+
+        &:focus-visible {
+          outline: 2px solid #2563eb;
+          outline-offset: 2px;
+          border-radius: 4px;
+        }
+      }
     }
 
     // Color Swatch Wrap
