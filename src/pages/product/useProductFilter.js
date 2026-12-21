@@ -1,10 +1,9 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { PRODUCTS } from './productData';
 import { fetchWebProductList } from '../../Actions/Web/GetProductListAction';
 import { MEDIA_BASE } from '../../Config/UrlsConfig';
 
-const DEFAULT_PAGE_SIZE = 12;
+const DEFAULT_PAGE_SIZE = 10;
 
 function resolvePathCategory(pathname) {
   if (pathname.includes('school-bags')) return 'school-bags';
@@ -58,15 +57,18 @@ function getProductImage(product) {
   return '';
 }
 
-// Get the image for a specific variant
+// Get the image for a specific variant (images ordered by is_main DESC, id ASC per API docs)
 function getVariantImage(variant) {
   const imgs = Array.isArray(variant.images) ? variant.images : [];
-  const main = imgs.find((i) => i.is_main) || imgs[0];
+  const main = imgs.find((i) => i.is_main === true || i.is_main === 1) || imgs[0];
   return main?.image_url || '';
 }
 
-// Expand one product into N cards — one per variant.
-// If the product has no variants, returns a single card for the product itself.
+function normStr(val) {
+  return String(val || '').toLowerCase().replace(/[\s\-_+]+/g, '');
+}
+
+// Expand one live product into N variant cards (backend guarantees published + >= 1 active live variant)
 function expandProductToVariantCards(product) {
   const variants = Array.isArray(product.variants) ? product.variants : [];
 
@@ -75,121 +77,66 @@ function expandProductToVariantCards(product) {
     productId:        product.product_id || product.id,
     name:             product.product_name || product.productName || product.name || 'Product',
     category:         product.category_name || product.category || product.category_id || 'all',
-    badge:            product.badge || (product.is_new_arrival ? 'New' : null),
+    categoryId:       product.category_id ?? null,
+    badge:            product.badge || (Number(product.is_new_arrival) === 1 ? 'New' : null),
+    isNewArrival:     Number(product.is_new_arrival) === 1 || product.is_new_arrival === true,
     brand:            product.brand || null,
     shortDescription: product.short_description || product.shortDescription || null,
-    // Extra descriptive fields for enriched product name
     bagCapacity:      product.capacity || product.bag_capacity || product.bagCapacity || null,
     material:         product.material || null,
     pattern:          product.pattern || null,
     gender:           product.gender || null,
     genericName:      product.generic_name || product.genericName || null,
+    gst:              product.gst ?? null,
+    createdAt:        product.created_at || '',
   };
 
   if (variants.length === 0) {
-    // No variants — single card from product-level data
     const rawImg = getProductImage(product);
     const image  = resolveApiImage(rawImg);
     const price  = Number(product.selling_price ?? product.price ?? product.mrp ?? 0);
     const mrp    = Number(product.mrp ?? product.price ?? price);
-    // console.log(`%c[Card] ${base.productId} (no variants)`, 'color:#059669;font-weight:bold', '→', image || '(no img)');
     return [{
       ...base,
       id:            `${base.productId}`,
       variantId:     null,
+      sku:           '',
+      size:          'Free Size',
       price,
-      originalPrice: mrp !== price ? mrp : null,
+      originalPrice: mrp > price ? mrp : null,
+      discountPercent: null,
       colorName:     '',
       colorHex:      '',
+      stock:         Number(product.stock ?? 0),
       image,
       colors:        [],
     }];
   }
 
-  // One card per variant
   return variants.map((v) => {
     const rawImg = getVariantImage(v);
     const image  = resolveApiImage(rawImg);
     const price  = Number(v.selling_price ?? v.discount_price ?? v.mrp ?? 0);
     const mrp    = Number(v.mrp ?? price);
-    // console.log(`%c[Card] ${base.productId} · ${v.color_name} (${v.variant_id})`, 'color:#1565c0;font-weight:bold',
-      // '\n  raw :', rawImg || '(none)', '\n  url :', image || '(empty)');
     return {
       ...base,
-      // Unique card id = productId + variantId so React keys don't collide
-      id:            `${base.productId}__${v.variant_id || v.id}`,
-      variantId:     v.variant_id || v.id,
+      id:              `${base.productId}__${v.variant_id || v.id}`,
+      variantId:       v.variant_id || v.id,
+      sku:             v.sku || v.sku_id || '',
+      size:            v.size || 'Free Size',
       price,
-      originalPrice: mrp !== price ? mrp : null,
-      colorName:     v.color_name || '',
-      colorHex:      v.color_hex  || '',
-      stock:         Number(v.stock ?? 0),
+      originalPrice:   mrp > price ? mrp : null,
+      discountPercent: v.discount_percent != null ? Number(v.discount_percent) : null,
+      colorName:       v.color_name || '',
+      colorHex:        v.color_hex  || '',
+      stock:           Number(v.stock ?? 0),
+      isDefault:       Boolean(v.is_default),
       image,
-      // Keep all sibling color swatches for the card UI
       colors: variants
         .filter((sv) => sv.color_hex)
         .map((sv) => ({ hex: sv.color_hex, name: sv.color_name, variantId: sv.variant_id })),
     };
   });
-}
-
-function mapMockProduct(product) {
-  return {
-    id: product.id,
-    name: product.name,
-    price: product.price,
-    originalPrice: product.originalPrice || null,
-    category: product.category,
-    badge: product.badge,
-    colors: product.colors || [],
-    image: product.image,
-  };
-}
-
-function filterAndSortMockProducts({ category, query, sort, minPrice, maxPrice, badge }) {
-  let list = [...PRODUCTS];
-
-  if (category && category !== 'all') {
-    if (category === 'new-arrivals') {
-      list = list.filter((p) => p.badge === 'New' || p.badge === 'Limited');
-    } else {
-      list = list.filter((p) => p.category === category);
-    }
-  }
-
-  if (query) {
-    const q = query.toLowerCase();
-    list = list.filter((product) =>
-      product.name.toLowerCase().includes(q) ||
-      String(product.category).toLowerCase().includes(q) ||
-      String(product.badge || '').toLowerCase().includes(q)
-    );
-  }
-
-  if (minPrice !== null) {
-    list = list.filter((product) => product.price >= minPrice);
-  }
-
-  if (maxPrice !== null) {
-    list = list.filter((product) => product.price <= maxPrice);
-  }
-
-  if (badge) {
-    list = list.filter((product) =>
-      String(product.badge || '').toLowerCase() === String(badge).toLowerCase()
-    );
-  }
-
-  switch (sort) {
-    case 'price-asc':
-      return list.sort((a, b) => a.price - b.price);
-    case 'price-desc':
-      return list.sort((a, b) => b.price - a.price);
-    case 'newest':
-      return list.sort((a, b) => b.id - a.id);
-    default:
-      return list;
-  }
 }
 
 function getQueryValue(searchParams, key, fallback = '') {
@@ -201,27 +148,29 @@ export function useProductFilter() {
   const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // category_id = numeric sub-category ID from header click (e.g. 2140)
-  // category    = legacy name-based filter (kept for backward compat)
   const queryCategoryId   = getQueryValue(searchParams, 'category_id', null);
-  const queryCategoryName = getQueryValue(searchParams, 'category_name', '');  // display name
+  const queryCategoryName = getQueryValue(searchParams, 'category_name', '');
   const queryCategory     = getQueryValue(searchParams, 'category', null);
-  const queryTerm       = getQueryValue(searchParams, 'q', '');
-  const querySort       = getQueryValue(searchParams, 'sort', 'recommended');
-  const queryPage       = Number(getQueryValue(searchParams, 'page', '1')) || 1;
-  const queryLimit      = Number(getQueryValue(searchParams, 'limit', String(DEFAULT_PAGE_SIZE))) || DEFAULT_PAGE_SIZE;
-  const queryMinPrice   = searchParams.has('min_price') ? Number(getQueryValue(searchParams, 'min_price', '')) : null;
-  const queryMaxPrice   = searchParams.has('max_price') ? Number(getQueryValue(searchParams, 'max_price', '')) : null;
-  const queryBadge      = getQueryValue(searchParams, 'badge', '');
+  const queryBrand        = getQueryValue(searchParams, 'brand', '');
+  const queryTerm         = getQueryValue(searchParams, 'q', '') || getQueryValue(searchParams, 'search', '');
+  const querySort         = getQueryValue(searchParams, 'sort', 'recommended');
+  const queryPage         = Math.max(1, Number(getQueryValue(searchParams, 'page', '1')) || 1);
+  const queryLimit        = Math.max(1, Number(getQueryValue(searchParams, 'limit', String(DEFAULT_PAGE_SIZE))) || DEFAULT_PAGE_SIZE);
+  const queryMinPrice     = searchParams.has('min_price') ? Number(getQueryValue(searchParams, 'min_price', '')) : null;
+  const queryMaxPrice     = searchParams.has('max_price') ? Number(getQueryValue(searchParams, 'max_price', '')) : null;
+  const queryBadge        = getQueryValue(searchParams, 'badge', '');
 
   const pathCategory   = useMemo(() => resolvePathCategory(pathname), [pathname]);
-  // activeCategory: numeric ID takes priority, then name-based, then queryCategoryName, then path
   const activeCategory = queryCategoryId || queryCategory || queryCategoryName || pathCategory;
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts]     = useState([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading]       = useState(true);
+  const [hasMore, setHasMore]       = useState(false);
+  const [apiError, setApiError]     = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const retry = useCallback(() => setReloadTick((t) => t + 1), []);
 
   const updateParams = (updater) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -297,8 +246,10 @@ export function useProductFilter() {
       next.delete('category');
       next.delete('category_id');
       next.delete('category_name');
+      next.delete('brand');
       next.delete('sort');
       next.delete('q');
+      next.delete('search');
       next.delete('min_price');
       next.delete('max_price');
       next.delete('badge');
@@ -312,65 +263,111 @@ export function useProductFilter() {
 
     async function loadProducts() {
       setLoading(true);
+      setApiError('');
 
-      // Determine whether we have a numeric category_id or a name-based category
       const numericCategoryId = queryCategoryId ? Number(queryCategoryId) : null;
+      const effectiveCategory = queryCategory || queryCategoryName || (pathCategory !== 'all' ? pathCategory : '');
+      const needsClientCategoryFilter = !numericCategoryId && Boolean(effectiveCategory && effectiveCategory !== 'all');
+      const needsClientFilter =
+        needsClientCategoryFilter ||
+        (Boolean(queryBrand) && Boolean(queryTerm)) ||
+        queryMinPrice != null ||
+        queryMaxPrice != null ||
+        Boolean(queryBadge);
 
-      // Build API params — use category_id when available (numeric sub-cat from header)
-      const effectiveCategory = queryCategory || queryCategoryName;
-      const params = {
-        ...(numericCategoryId   ? { category_id: numericCategoryId }
-            : (effectiveCategory && effectiveCategory !== 'all') ? { category: effectiveCategory }
-            : {}),
-        ...(queryTerm           ? { search: queryTerm }   : {}),
-        ...(querySort && querySort !== 'recommended' ? { sort: querySort } : {}),
-        ...(queryPage > 1       ? { page: queryPage }     : {}),
-        ...(queryLimit !== DEFAULT_PAGE_SIZE ? { per_page: queryLimit } : {}),
-        ...(queryMinPrice != null ? { min_price: queryMinPrice } : {}),
-        ...(queryMaxPrice != null ? { max_price: queryMaxPrice } : {}),
-        ...(queryBadge          ? { badge: queryBadge }   : {}),
+      // Build documented GetProductList.php query parameters only:
+      // page, per_page, search, category_id
+      const effectiveSearch = queryTerm || queryBrand || '';
+      const requestPerPage = needsClientFilter ? Math.max(queryLimit, 50) : queryLimit;
+      const apiParams = {
+        page: queryPage,
+        per_page: requestPerPage,
+        ...(numericCategoryId && Number.isInteger(numericCategoryId) && numericCategoryId > 0
+          ? { category_id: numericCategoryId }
+          : {}),
+        ...(effectiveSearch ? { search: effectiveSearch } : {}),
       };
 
-      // Pass null (no query string) only when there are genuinely no filters
-      const hasFilters = Object.keys(params).length > 0;
-
       try {
-        const data = await fetchWebProductList(hasFilters ? params : null);
-        // console.debug('[useProductFilter] fetchWebProductList response:', data);
+        const data = await fetchWebProductList(apiParams, { signal: controller.signal });
         if (!isMounted) return;
 
-        const apiProducts = Array.isArray(data.products) ? data.products : [];
-        // Expand each product into one card per variant
-        const expanded = apiProducts.flatMap(expandProductToVariantCards);
-        // Fisher-Yates shuffle — different order on every page load/refresh
-        const mapped = [...expanded];
-        for (let i = mapped.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [mapped[i], mapped[j]] = [mapped[j], mapped[i]];
+        let apiProducts = Array.isArray(data.products)
+          ? data.products
+          : data.product
+          ? [data.product]
+          : [];
+
+        // Client-side matching for routes passing category_name / path / brand not backed by category_id
+        if (needsClientCategoryFilter) {
+          const targetNorm = normStr(effectiveCategory);
+          if (targetNorm === 'newarrivals') {
+            apiProducts = apiProducts.filter(
+              (p) => Number(p.is_new_arrival) === 1 || p.is_new_arrival === true || normStr(p.badge) === 'new'
+            );
+          } else {
+            apiProducts = apiProducts.filter((p) => {
+              const catNorm = normStr(p.category_name || p.category || '');
+              const brandNorm = normStr(p.brand || '');
+              const styleNorm = normStr(p.backpack_style || '');
+              return (
+                (catNorm && (catNorm === targetNorm || catNorm.includes(targetNorm) || targetNorm.includes(catNorm))) ||
+                (brandNorm && brandNorm === targetNorm) ||
+                (styleNorm && styleNorm.includes(targetNorm))
+              );
+            });
+          }
         }
 
+        if (queryBrand && queryTerm) {
+          const targetBrand = normStr(queryBrand);
+          apiProducts = apiProducts.filter((p) => normStr(p.brand) === targetBrand);
+        }
+
+        let mapped = apiProducts.flatMap(expandProductToVariantCards);
+
+        if (queryMinPrice != null) {
+          mapped = mapped.filter((c) => c.price >= queryMinPrice);
+        }
+        if (queryMaxPrice != null) {
+          mapped = mapped.filter((c) => c.price <= queryMaxPrice);
+        }
+        if (queryBadge) {
+          const bNorm = normStr(queryBadge);
+          mapped = mapped.filter((c) => normStr(c.badge) === bNorm);
+        }
+
+        if (querySort === 'price-asc') {
+          mapped.sort((a, b) => a.price - b.price);
+        } else if (querySort === 'price-desc') {
+          mapped.sort((a, b) => b.price - a.price);
+        } else if (querySort === 'newest') {
+          mapped.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        } else if (queryPage === 1) {
+          for (let i = mapped.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [mapped[i], mapped[j]] = [mapped[j], mapped[i]];
+          }
+        }
+
+        const apiPage = Number(data.page ?? queryPage);
+        const apiTotalPages = Number(data.totalPages ?? 0);
+        const apiTotalVariants = Number(data.totalVariants ?? data.totalRecords ?? mapped.length);
+
         setProducts((prev) => (queryPage === 1 ? mapped : [...prev, ...mapped]));
-        setTotalCount(Number(data.totalVariants ?? data.total ?? expanded.length));
-        setHasMore(queryPage * queryLimit < (Number(data.totalVariants ?? data.total ?? expanded.length)));
-      } catch {
-        if (!isMounted) return;
-
-        const mockList = filterAndSortMockProducts({
-          category: activeCategory,
-          query: queryTerm,
-          sort: querySort,
-          minPrice: queryMinPrice,
-          maxPrice: queryMaxPrice,
-          badge: queryBadge,
-        });
-
-        const start = (queryPage - 1) * queryLimit;
-        const end = start + queryLimit;
-        const pageChunk = mockList.slice(start, end).map(mapMockProduct);
-
-        setProducts((prev) => (queryPage === 1 ? pageChunk : [...prev, ...pageChunk]));
-        setTotalCount(mockList.length);
-        setHasMore(queryPage * queryLimit < mockList.length);
+        if (needsClientFilter) {
+          setTotalCount(mapped.length);
+          setHasMore(false);
+        } else {
+          setTotalCount(apiTotalVariants);
+          setHasMore(apiTotalPages > 0 ? apiPage < apiTotalPages : queryPage * requestPerPage < apiTotalVariants);
+        }
+      } catch (err) {
+        if (!isMounted || err?.name === 'AbortError') return;
+        setProducts([]);
+        setTotalCount(0);
+        setHasMore(false);
+        setApiError(err?.message || 'Unable to load products right now.');
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -382,7 +379,7 @@ export function useProductFilter() {
       isMounted = false;
       controller.abort();
     };
-  }, [queryCategoryId, activeCategory, queryTerm, querySort, queryPage, queryLimit, queryMinPrice, queryMaxPrice, queryBadge]);
+  }, [queryCategoryId, activeCategory, queryBrand, pathCategory, queryTerm, querySort, queryPage, queryLimit, queryMinPrice, queryMaxPrice, queryBadge, reloadTick]);
 
   const visibleCount = products.length;
   const loadMore = () => {
@@ -392,8 +389,9 @@ export function useProductFilter() {
   };
 
   const pageTitle = useMemo(() => {
-    // If a category name was passed via URL (from header sub-category click), use it
+    // If a category name or brand was passed via URL, display it
     if (queryCategoryName) return queryCategoryName;
+    if (queryBrand) return `${queryBrand} Collection`;
     const map = {
       'school-bags':  'School Bags',
       purses:         'Luxury Purses',
@@ -402,7 +400,7 @@ export function useProductFilter() {
       all:            'All Products',
     };
     return map[activeCategory] || 'All Products';
-  }, [activeCategory, queryCategoryName]);
+  }, [activeCategory, queryCategoryName, queryBrand]);
 
   return {
     products,
@@ -419,6 +417,8 @@ export function useProductFilter() {
     changeSort,
     pageTitle,
     loading,
+    apiError,
+    retry,
     minPrice: queryMinPrice,
     maxPrice: queryMaxPrice,
     applyPriceFilter,

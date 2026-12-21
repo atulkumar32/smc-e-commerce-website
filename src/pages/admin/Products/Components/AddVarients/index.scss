@@ -537,10 +537,97 @@
       }
     }
 
-    // Action Buttons
+    // Action Buttons & PLP Live Switch
+    .plp-live-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 0.72rem;
+      font-weight: 700;
+      transition: all 0.16s ease;
+
+      .switch-track {
+        width: 28px;
+        height: 16px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        position: relative;
+        transition: background 0.18s ease;
+        flex-shrink: 0;
+      }
+
+      .switch-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+        transition: transform 0.18s ease;
+      }
+
+      &.is-live {
+        border-color: #a7f3d0;
+        background: #ecfdf5;
+        color: #065f46;
+
+        .switch-track {
+          background: #10b981;
+        }
+
+        .switch-thumb {
+          transform: translateX(12px);
+        }
+      }
+
+      &.is-inactive {
+        border-color: #e2e8f0;
+        background: #f8fafc;
+        color: #64748b;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+
+    .action-btn-group {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .action-btn-edit {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      &:hover {
+        background: #eff6ff;
+        color: #2563eb;
+      }
+    }
+
     .action-btn-del {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       border-radius: 6px;
       border: none;
       background: transparent;

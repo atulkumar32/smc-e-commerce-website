@@ -56,7 +56,12 @@ export default function ProductCard({ product, index = 0, onRemoveWishlist }) {
   const price = Number(product.price ?? product.sellingPrice ?? 0);
   const originalPrice = product.originalPrice || product.mrp || null;
   const hasDiscount = originalPrice && Number(originalPrice) > price;
-  const discountPct = hasDiscount ? Math.round((1 - price / Number(originalPrice)) * 100) : 0;
+  const discountPct =
+    Number(product.discountPercent) > 0
+      ? Math.round(Number(product.discountPercent))
+      : hasDiscount
+      ? Math.round((1 - price / Number(originalPrice)) * 100)
+      : 0;
 
   // Title-cased base name
   const baseName = toTitleCase(product.name || 'School Bag');

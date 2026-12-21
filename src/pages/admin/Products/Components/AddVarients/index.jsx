@@ -12,13 +12,15 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Edit2,
   Copy,
   Check,
   Package,
   Layers,
-  Boxes,
   CheckCircle2,
   AlertTriangle,
+  EyeOff,
+  Boxes,
   X,
   Sparkles,
   ArrowLeft,
@@ -30,6 +32,7 @@ import { toast } from 'react-toastify';
 import CommonInput from '../../../../../components/CommonInput';
 import CommonDropdown from '../../../../../components/CommonDropdown';
 import SearchableDropdown from '../../../../../components/SearchableDropdown';
+import { toggleVariantStatusAction } from '../../../../../Actions/ProductVariantAction';
 import { useAllVariants, useDeleteVariant } from './AddVarientData';
 import { getProductDetailUrl } from '../../ProductData';
 import AddNewVariant from '../AddNewVarient/index.jsx';
@@ -279,6 +282,76 @@ function AddVariantModal({ open, onClose, products, onSaved, defaultProductId })
 
 const ROWS_PER_PAGE = 10;
 
+const VARIANT_STATUS_OPTIONS = [
+  { value: 'all', label: 'All Statuses' },
+  { value: 'active', label: 'Active (Live on PLP)' },
+  { value: 'inactive', label: 'Inactive (Hidden)' },
+];
+
+// ── Edit-Variant Modal ────────────────────────────────────────────────────────
+function EditVariantModal({ open, variant, onClose, onSaved }) {
+  if (!open || !variant) return null;
+
+  const pid = variant.product_id || '';
+  const vid = variant.variant_id || variant.id || '';
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="xl"
+      fullWidth
+      PaperProps={{
+        sx: {
+          borderRadius: '16px',
+          maxHeight: '94vh',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.35)',
+        },
+      }}
+    >
+      <div className="av-modal-dialog">
+        <div className="av-modal-header">
+          <div className="header-content">
+            <div className="header-icon-badge">
+              <Edit2 />
+            </div>
+            <div className="header-titles">
+              <h3 className="modal-title">Edit Variant #{vid}</h3>
+              <p className="modal-subtitle">
+                {variant._product_name || pid} · Update SKU, pricing, stock, PLP visibility &amp; crop photos
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn-close-modal"
+            onClick={onClose}
+            title="Close dialog"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="av-modal-body" style={{ maxHeight: 'calc(94vh - 80px)' }}>
+          <AddNewVariant
+            productId={pid}
+            editingVariant={variant}
+            onSuccess={() => {
+              toast.success('Variant updated successfully!', { autoClose: 2600 });
+              onSaved?.();
+            }}
+            onCancel={onClose}
+          />
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
 // ── Variants Table Component ─────────────────────────────────────────────────
 function VariantsTable({
   variants,
@@ -289,8 +362,13 @@ function VariantsTable({
   onSearchChange,
   productFilter,
   onProductFilterChange,
+  statusFilter,
+  onStatusFilterChange,
   onRefresh,
   deleting,
+  togglingId,
+  onToggleStatus,
+  onEdit,
   onDelete,
 }) {
   const [page, setPage] = useState(1);
@@ -306,6 +384,13 @@ function VariantsTable({
       );
     }
 
+    if (statusFilter && statusFilter !== 'all') {
+      list = list.filter((v) => {
+        const active = v.status === 1 || v.status === '1' || v.status === 'active';
+        return statusFilter === 'active' ? active : !active;
+      });
+    }
+
     if (!search.trim()) return list;
     const q = search.toLowerCase();
     return list.filter(
@@ -315,13 +400,13 @@ function VariantsTable({
         (v._product_name || '').toLowerCase().includes(q) ||
         (v.color_name || '').toLowerCase().includes(q) ||
         (v.size || '').toLowerCase().includes(q) ||
-        (v.sku || '').toLowerCase().includes(q)
+        (v.sku || v.sku_id || '').toLowerCase().includes(q)
     );
-  }, [variants, search, productFilter]);
+  }, [variants, search, productFilter, statusFilter]);
 
   useEffect(() => {
     setPage(1);
-  }, [search, productFilter]);
+  }, [search, productFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / ROWS_PER_PAGE));
   const paged = filtered.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE);
@@ -356,25 +441,35 @@ function VariantsTable({
         </div>
 
         <div className="toolbar-filters">
-          {/* Filter by Product — Standard 240px width & 40px height */}
+          {/* Filter by Product */}
           <CommonDropdown
             options={productFilterOptions}
             value={productFilter}
-            onChange={(val) => onProductFilterChange(val)}
-            width={240}
+            onChange={(e, val) => onProductFilterChange(val !== undefined ? val : (e?.target?.value ?? e))}
+            width={220}
             height={40}
             placeholder="All Products"
             searchable={products && products.length > 5}
           />
 
-          {/* Search Field — Standard 240px width & 40px height */}
+          {/* Filter by PLP Status */}
+          <CommonDropdown
+            options={VARIANT_STATUS_OPTIONS}
+            value={statusFilter}
+            onChange={(e, val) => onStatusFilterChange(val !== undefined ? val : (e?.target?.value ?? e))}
+            width={190}
+            height={40}
+            placeholder="All Statuses"
+          />
+
+          {/* Search Field */}
           <CommonInput
-            placeholder="Search variant, product, color…"
+            placeholder="Search variant, product, SKU…"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             onClear={() => onSearchChange('')}
             clearable
-            width={240}
+            width={220}
             height={40}
             icon={<Search size={16} />}
           />
@@ -507,8 +602,8 @@ function VariantsTable({
                 <th>Disc%</th>
                 <th>Stock</th>
                 <th>SKU</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'center', width: 60 }}>Action</th>
+                <th>PLP Live</th>
+                <th style={{ textAlign: 'center', width: 96 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -669,37 +764,67 @@ function VariantsTable({
                           color: '#64748b',
                         }}
                       >
-                        {v.sku || '—'}
+                        {v.sku || v.sku_id || '—'}
                       </span>
                     </td>
 
-                    {/* Status */}
+                    {/* PLP Live Toggle */}
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <span
-                        className={`status-pill ${
-                          isActive ? 'status-pill--active' : 'status-pill--inactive'
-                        }`}
+                      <Tooltip
+                        title={
+                          isActive
+                            ? 'Live on PLP — Click to deactivate'
+                            : 'Hidden on PLP — Click to activate'
+                        }
+                        arrow
                       >
-                        {isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-
-                    {/* Action: Delete */}
-                    <td style={{ textAlign: 'center' }}>
-                      <Tooltip title="Delete variant from database" arrow>
                         <button
                           type="button"
-                          className="action-btn-del"
-                          disabled={isDeleting}
-                          onClick={() => onDelete(v)}
+                          className={`plp-live-switch ${isActive ? 'is-live' : 'is-inactive'}`}
+                          disabled={togglingId === displayVid}
+                          onClick={() => onToggleStatus(v, !isActive)}
                         >
-                          {isDeleting ? (
-                            <RefreshCw size={14} className="is-spinning" />
-                          ) : (
-                            <Trash2 size={15} />
-                          )}
+                          <span className="switch-track">
+                            <span className="switch-thumb" />
+                          </span>
+                          <span className="switch-label">
+                            {togglingId === displayVid
+                              ? 'Saving…'
+                              : isActive
+                              ? 'Active'
+                              : 'Inactive'}
+                          </span>
                         </button>
                       </Tooltip>
+                    </td>
+
+                    {/* Actions: Edit & Delete */}
+                    <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                      <div className="action-btn-group">
+                        <Tooltip title="Edit variant & crop images" arrow>
+                          <button
+                            type="button"
+                            className="action-btn-edit"
+                            onClick={() => onEdit(v)}
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                        </Tooltip>
+                        <Tooltip title="Delete variant from database" arrow>
+                          <button
+                            type="button"
+                            className="action-btn-del"
+                            disabled={isDeleting}
+                            onClick={() => onDelete(v)}
+                          >
+                            {isDeleting ? (
+                              <RefreshCw size={14} className="is-spinning" />
+                            ) : (
+                              <Trash2 size={15} />
+                            )}
+                          </button>
+                        </Tooltip>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -742,11 +867,20 @@ export default function AddVarientsPage() {
 
   const [search, setSearch] = useState('');
   const [productFilter, setProductFilter] = useState(defaultPid || 'all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(Boolean(defaultPid));
+  const [editModal, setEditModal] = useState({ open: false, variant: null });
+  const [togglingId, setTogglingId] = useState(null);
 
-  const inStockCount = useMemo(() => {
-    return variants.filter((v) => Number(v.stock || 0) > 0).length;
+  const activeCount = useMemo(() => {
+    return variants.filter(
+      (v) => v.status === 1 || v.status === '1' || v.status === 'active'
+    ).length;
   }, [variants]);
+
+  const inactiveCount = useMemo(() => {
+    return variants.length - activeCount;
+  }, [variants.length, activeCount]);
 
   const outOfStockCount = useMemo(() => {
     return variants.filter((v) => Number(v.stock || 0) <= 0).length;
@@ -760,7 +894,28 @@ export default function AddVarientsPage() {
 
   const handleSaved = () => {
     setModalOpen(false);
+    setEditModal({ open: false, variant: null });
     refetch();
+  };
+
+  const handleToggleVariantStatus = async (variant, nextActive) => {
+    const vid = variant?.variant_id || variant?.id;
+    if (!vid) return;
+    setTogglingId(vid);
+    try {
+      await toggleVariantStatusAction(variant, nextActive);
+      toast.success(
+        nextActive
+          ? 'Variant activated and visible on PLP!'
+          : 'Variant deactivated (hidden from PLP).',
+        { autoClose: 2500 }
+      );
+      refetch();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update variant status');
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const [deleteConfirmModal, setDeleteConfirmModal] = useState({
@@ -826,36 +981,48 @@ export default function AddVarientsPage() {
 
       {/* ── 4-Card Luxury KPI Metrics Grid ── */}
       <div className="av__kpi-grid">
-        <div className="av__kpi-card">
+        <div
+          className="av__kpi-card"
+          onClick={() => setStatusFilter('all')}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="kpi-icon-wrap kpi-icon-wrap--blue">
             <Layers />
           </div>
           <div className="kpi-info">
             <span className="kpi-label">Total Variants</span>
             <span className="kpi-value">{variants.length}</span>
-            <span className="kpi-subtitle">Active variations in catalog</span>
+            <span className="kpi-subtitle">{products.length} master products</span>
           </div>
         </div>
 
-        <div className="av__kpi-card">
-          <div className="kpi-icon-wrap kpi-icon-wrap--indigo">
-            <Boxes />
-          </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Linked Products</span>
-            <span className="kpi-value">{products.length}</span>
-            <span className="kpi-subtitle">Master parent products</span>
-          </div>
-        </div>
-
-        <div className="av__kpi-card">
+        <div
+          className="av__kpi-card"
+          onClick={() => setStatusFilter('active')}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="kpi-icon-wrap kpi-icon-wrap--emerald">
             <CheckCircle2 />
           </div>
           <div className="kpi-info">
-            <span className="kpi-label">In Stock Units</span>
-            <span className="kpi-value">{inStockCount}</span>
-            <span className="kpi-subtitle">Ready for customer orders</span>
+            <span className="kpi-label">Active on PLP</span>
+            <span className="kpi-value">{activeCount}</span>
+            <span className="kpi-subtitle">Live on storefront listing</span>
+          </div>
+        </div>
+
+        <div
+          className="av__kpi-card"
+          onClick={() => setStatusFilter('inactive')}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="kpi-icon-wrap kpi-icon-wrap--indigo">
+            <EyeOff />
+          </div>
+          <div className="kpi-info">
+            <span className="kpi-label">Inactive / Hidden</span>
+            <span className="kpi-value">{inactiveCount}</span>
+            <span className="kpi-subtitle">Deactivated from PLP</span>
           </div>
         </div>
 
@@ -866,7 +1033,7 @@ export default function AddVarientsPage() {
           <div className="kpi-info">
             <span className="kpi-label">Out of Stock</span>
             <span className="kpi-value">{outOfStockCount}</span>
-            <span className="kpi-subtitle">Needs immediate inventory replenishment</span>
+            <span className="kpi-subtitle">Needs inventory replenishment</span>
           </div>
         </div>
       </div>
@@ -881,8 +1048,13 @@ export default function AddVarientsPage() {
         onSearchChange={setSearch}
         productFilter={productFilter}
         onProductFilterChange={setProductFilter}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
         onRefresh={refetch}
         deleting={deleting}
+        togglingId={togglingId}
+        onToggleStatus={handleToggleVariantStatus}
+        onEdit={(v) => setEditModal({ open: true, variant: v })}
         onDelete={handleOpenDeleteConfirm}
       />
 
@@ -894,6 +1066,16 @@ export default function AddVarientsPage() {
           products={products}
           onSaved={handleSaved}
           defaultProductId={defaultPid}
+        />
+      )}
+
+      {/* ── Edit Variant Modal ── */}
+      {editModal.open && editModal.variant && (
+        <EditVariantModal
+          open={editModal.open}
+          variant={editModal.variant}
+          onClose={() => setEditModal({ open: false, variant: null })}
+          onSaved={handleSaved}
         />
       )}
 

@@ -13,14 +13,127 @@
 .pd {
   background: $v-white !important;
   font-family: $v-font-sans;
+  overflow-x: clip;
+
+  // ── Layout & Breadcrumbs spacing ──────────────────────────
+  &__breadcrumbs {
+    margin-bottom: 1.25rem !important;
+    flex-wrap: wrap !important;
+
+    @media (max-width: 600px) {
+      margin-bottom: 0.85rem !important;
+    }
+  }
+
+  &__layout {
+    gap: 1.75rem !important;
+
+    @media (max-width: 900px) {
+      grid-template-columns: 1fr !important;
+      gap: 1.25rem !important;
+    }
+  }
+
+  &__left,
+  &__right {
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
 
   // ── Right panel card ──────────────────────────────────────
   &__right {
     border: 1px solid #e2e8f0 !important;
-    border-radius: 16px !important;
+    border-radius: 18px !important;
     background: $v-white !important;
     padding: 1.75rem 2rem !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03) !important;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04) !important;
+    gap: 1rem !important;
+
+    @media (max-width: 600px) {
+      padding: 1.25rem 1.15rem !important;
+      border-radius: 14px !important;
+    }
+  }
+
+  // ── Top eyebrow pills & wishlist button ──────────────────
+  &__top-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.75rem !important;
+  }
+
+  &__eyebrow-group {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+  }
+
+  &__brand-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    background: #001F3F !important;
+    color: #ffffff !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+  }
+
+  &__cat-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border: 1px solid #e2e8f0 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+
+  &__low-stock-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    background: #fff7ed !important;
+    color: #c2410c !important;
+    border: 1px solid #fed7aa !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+
+  &__wishlist-btn {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    color: #64748b !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    transition: all 0.18s ease !important;
+
+    &:hover {
+      border-color: #fda4af !important;
+      background: #fff1f2 !important;
+      color: #e11d48 !important;
+      transform: scale(1.05) !important;
+    }
+
+    &.is-wished {
+      border-color: #fecdd3 !important;
+      background: #ffe4e6 !important;
+      color: #e11d48 !important;
+    }
   }
 
   // ── Breadcrumb (if rendered) ──────────────────────────────
@@ -35,12 +148,12 @@
   // ── Title block ────────────────────────────────────────────
   &__title {
     font-family: $v-font-sans !important;
-    font-size: clamp(20px, 2.2vw, 28px) !important;
+    font-size: clamp(19px, 2vw, 25px) !important;
     font-weight: 700 !important;
     color: #0f172a !important;
-    line-height: 1.35 !important;
+    line-height: 1.32 !important;
     letter-spacing: -0.015em !important;
-    margin-bottom: 0.85rem !important;
+    margin: 0 !important;
   }
 
   &__title-brand {
@@ -85,14 +198,28 @@
   // ── Divider ────────────────────────────────────────────────
   &__divider {
     border: none !important;
-    border-top: 1px solid #e2e8f0 !important;
-    margin: 1.2rem 0 !important;
+    border-top: 1px solid #eef2f6 !important;
+    margin: 0.25rem 0 !important;
   }
 
-  // ── Price row ──────────────────────────────────────────────
+  // ── Price block ────────────────────────────────────────────
+  &__price-block {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 0.85rem 1.1rem !important;
+  }
+
+  &__tax-note {
+    margin: 0.3rem 0 0 !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    color: #64748b !important;
+  }
+
   &__price {
     font-family: $v-font-sans !important;
-    font-size: 2.2rem !important;
+    font-size: clamp(1.55rem, 4.5vw, 2rem) !important;
     font-weight: 800 !important;
     color: #001F3F !important;
     letter-spacing: -0.02em !important;
@@ -141,6 +268,11 @@
     border-radius: 8px !important;
     border: 2px solid #e2e8f0 !important;
     transition: transform 0.15s, border-color 0.15s !important;
+
+    @media (max-width: 480px) {
+      width: 58px !important;
+      height: 58px !important;
+    }
 
     &--on {
       border-color: #001F3F !important;
@@ -244,6 +376,12 @@
     color: #64748b !important;
   }
 
+  &__cta-row {
+    @media (max-width: 375px) {
+      flex-direction: column !important;
+    }
+  }
+
   // ── CTA buttons ────────────────────────────────────────────
   &__cta {
     border-radius: 12px !important;
@@ -254,6 +392,12 @@
     padding: 14px 18px !important;
     height: 48px !important;
     transition: all 0.2s ease !important;
+
+    @media (max-width: 480px) {
+      font-size: 12.5px !important;
+      padding: 12px 10px !important;
+      height: 44px !important;
+    }
 
     &--cart {
       background: #001F3F !important;
@@ -337,48 +481,54 @@
 
   // ── Trust strip ─────────────────────────────────────────────
   &__trust {
-    background: $v-soft !important;
-    border: 1px solid $v-border !important;
-    border-radius: 0 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 14px !important;
   }
 
   &__trust-title {
     font-family: $v-font-sans !important;
     font-size: 11.5px !important;
     font-weight: 700 !important;
-    color: $v-black !important;
+    color: #0f172a !important;
   }
 
   &__trust-sub {
     font-size: 10px !important;
-    color: $v-gray !important;
+    color: #64748b !important;
   }
 
-  &__trust-icon { color: #8a5c2e !important; }
+  &__trust-icon { color: #D4AF37 !important; }
 
   // ── Spec table ─────────────────────────────────────────────
   &__spec-block-title {
     font-family: $v-font-sans !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    color: $v-black !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
     text-transform: uppercase !important;
     letter-spacing: 0.06em !important;
   }
 
-  &__spec-row {
-    &:nth-child(odd)  { background: $v-soft !important; }
-    &:nth-child(even) { background: $v-white !important; }
+  &__spec-table {
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
   }
 
-  &__spec-key { color: $v-gray !important; font-size: 13px !important; font-weight: 600 !important; }
-  &__spec-val { color: $v-black !important; font-size: 13px !important; }
+  &__spec-row {
+    &:nth-child(odd)  { background: #f8fafc !important; }
+    &:nth-child(even) { background: #ffffff !important; }
+  }
+
+  &__spec-key { color: #64748b !important; font-size: 12.5px !important; font-weight: 600 !important; }
+  &__spec-val { color: #0f172a !important; font-size: 12.5px !important; font-weight: 600 !important; }
 
   // ── Feature list ────────────────────────────────────────────
   &__feat-list li {
-    border: 1px solid $v-border !important;
-    border-radius: 0 !important;
-    background: $v-soft !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    background: #f8fafc !important;
 
     &::before {
       background: $v-green !important;
@@ -387,71 +537,157 @@
   }
 
   // ── Description ─────────────────────────────────────────────
+  &__description {
+    margin-top: 2.25rem !important;
+    padding: 1.5rem 1.75rem !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+
+    @media (max-width: 600px) {
+      margin-top: 1.5rem !important;
+      padding: 1.15rem 1rem !important;
+      border-radius: 12px !important;
+    }
+  }
+
   &__description-title {
     font-family: $v-font-serif !important;
-    font-size: 1.4rem !important;
+    font-size: 1.35rem !important;
     font-weight: 700 !important;
-    color: $v-black !important;
+    color: #0f172a !important;
     border-bottom: 2px solid $v-gold !important;
-    padding-bottom: 6px !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 0.9rem !important;
   }
 
   &__description-short,
   &__description-body {
     font-family: $v-font-sans !important;
-    color: #555 !important;
+    color: #475569 !important;
     font-size: 14px !important;
-    line-height: 1.7 !important;
+    line-height: 1.75 !important;
   }
 
   // ── Buy Now modal ────────────────────────────────────────────
   &__modal {
-    border-radius: 0 !important;
+    border-radius: 16px !important;
   }
 
   &__modal-title {
     font-family: $v-font-sans !important;
-    font-size: 1.1rem !important;
+    font-size: 1.15rem !important;
     font-weight: 700 !important;
-    color: $v-black !important;
+    color: #0f172a !important;
   }
 
   &__modal-btn {
-    border-radius: 0 !important;
+    border-radius: 10px !important;
     font-family: $v-font-sans !important;
     font-weight: 700 !important;
 
     &--primary {
-      background: $v-black !important;
+      background: #001F3F !important;
       color: $v-white !important;
-      &:hover { background: $v-gold !important; }
+      &:hover { background: $v-gold !important; color: #001F3F !important; }
     }
 
     &--outline {
-      border: 2px solid $v-black !important;
-      color: $v-black !important;
-      &:hover { background: $v-black !important; color: $v-white !important; }
+      border: 2px solid #001F3F !important;
+      color: #001F3F !important;
+      &:hover { background: #001F3F !important; color: $v-white !important; }
     }
   }
 
   &__modal-close {
-    border-radius: 0 !important;
-    &:hover { background: $v-soft !important; }
+    border-radius: 8px !important;
+    &:hover { background: #f1f5f9 !important; }
   }
 
-  // ── Mosaic grid ─────────────────────────────────────────────
+  // ── Mosaic grid (2×2 quadrants — even 1 image sits cleanly in 1/4 left slot) ──
+  &__mosaic {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+    width: 100% !important;
+
+    @media (max-width: 600px) {
+      gap: 8px !important;
+    }
+  }
+
   &__mosaic-cell {
-    border-radius: 12px !important;
+    position: relative !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 14px !important;
     overflow: hidden !important;
     border: 1px solid #e2e8f0 !important;
     background: #f8fafc !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
-    transition: border-color 0.2s, box-shadow 0.2s !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !important;
+
+    @media (max-width: 600px) {
+      border-radius: 10px !important;
+    }
 
     &:hover {
       border-color: #001F3F !important;
-      box-shadow: 0 6px 16px rgba(0, 31, 63, 0.08) !important;
+      box-shadow: 0 10px 24px rgba(0, 31, 63, 0.1) !important;
     }
+
+    &:hover .pd__mosaic-zoom-hint {
+      opacity: 1 !important;
+      transform: scale(1) !important;
+    }
+  }
+
+  &__lens {
+    @media (max-width: 900px) {
+      display: none !important;
+    }
+  }
+
+  &__thumb-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: fill !important;
+  }
+
+  &__mosaic-zoom-hint {
+    position: absolute !important;
+    bottom: 10px !important;
+    right: 10px !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important;
+    opacity: 0.75 !important;
+    transform: scale(0.95) !important;
+    transition: opacity 0.18s ease, transform 0.18s ease !important;
+    z-index: 6 !important;
+  }
+
+  &__mosaic-empty {
+    grid-column: 1 / -1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 320px !important;
+    background: #f8fafc !important;
+    color: #64748b !important;
+    gap: 10px !important;
+    border: 1.5px dashed #cbd5e1 !important;
+    border-radius: 16px !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
   }
 
   // ── Zoom inspection lens & portal overrides ─────────────────

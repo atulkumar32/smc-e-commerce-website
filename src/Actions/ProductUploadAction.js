@@ -432,6 +432,18 @@ export const updateProductAction = async (id, payload) => {
   return handleResponse(response);
 };
 
+// ── Toggle master product PLP visibility (Active/Published <-> Inactive/Draft)
+export const toggleProductLiveAction = async (id, payload, nextLive) => {
+  const nextStatus = nextLive ? 'published' : 'draft';
+  return updateProductAction(id, {
+    ...payload,
+    status: nextStatus,
+    is_live: nextLive ? 1 : 0,
+    is_published: nextLive ? 1 : 0,
+    is_visible_on_website: nextLive ? 1 : 0,
+  });
+};
+
 // ── Delete a product ───────────────────────────────────────────────────────────
 // curl: POST with { "id": 3 } in JSON body
 export const deleteProductAction = async (id) => {

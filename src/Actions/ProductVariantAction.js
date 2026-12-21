@@ -58,10 +58,9 @@ function buildVariantFormData(payload, images = []) {
   const fd = new FormData();
 
   const SCALAR_FIELDS = [
-    'product_id', 'variant_id', 'color_name', 'color_hex',
     'product_id', 'variant_id', 'sku', 'sku_id', 'color_name', 'color_hex',
-    'size', 'material', 'mrp', 'selling_price', 'discount_price',
-    'stock', 'status', 'is_default',
+    'size', 'material', 'mrp', 'discount_percent', 'selling_price', 'discount_price',
+    'stock', 'status', 'is_default', 'is_live',
   ];
 
   SCALAR_FIELDS.forEach((key) => {
@@ -71,21 +70,19 @@ function buildVariantFormData(payload, images = []) {
     }
   });
 
-  // Separate main_img (1st file) from other gallery images
-  const files = images.filter((img) => img.file instanceof File);
+  // Separate non-empty main_img (1st file) from other gallery images
+  const files = images.filter((img) => img.file instanceof File && img.file.size > 0);
   const mainImg = files[0];
   const otherImgs = files.slice(1);
 
   if (mainImg) {
     fd.append('main_img', mainImg.file, mainImg.file.name);
-    fd.append('main_image', mainImg.file, mainImg.file.name);
     fd.append('primary_image_index', '0');
   }
 
-  // Other remaining images in images[] and other_images[]
+  // Remaining gallery images in images[] (single non-duplicated copy)
   otherImgs.forEach((img) => {
     fd.append('images[]', img.file, img.file.name);
-    fd.append('other_images[]', img.file, img.file.name);
   });
 
   // Handle existing URLs if editing
@@ -97,17 +94,6 @@ function buildVariantFormData(payload, images = []) {
       }
     }
   });
-
-  // Debug: log all FormData entries
-  // console.group('📦 [Variants] FormData contents');
-  for (const [key, val] of fd.entries()) {
-    if (val instanceof File) {
-      // console.log(`  ${key}:`, `File(${val.name}, ${val.size}b)`);
-    } else {
-      // console.log(`  ${key}:`, val);
-    }
-  }
-  // console.groupEnd();
 
   return fd;
 }
@@ -155,16 +141,18 @@ export const createVariantsBulkAction = async (productId, variants) => {
 
   // Build clean variant objects — no material, no is_default
   const cleanVariants = variants.map((v) => ({
-    sku:            (v.sku || v.sku_id || '').trim(),
-    sku_id:         (v.sku_id || v.sku || '').trim(),
-    color_name:     v.color_name,
-    color_hex:      v.color_hex,
-    size:           v.size,
-    mrp:            Number(v.mrp),
-    selling_price:  Number(v.selling_price),
-    discount_price: Number(v.discount_price) || Number(v.selling_price),
-    stock:          Number(v.stock),
-    status:         v.status || 'active',
+    sku:              (v.sku || v.sku_id || '').trim(),
+    sku_id:           (v.sku_id || v.sku || '').trim(),
+    color_name:       v.color_name,
+    color_hex:        v.color_hex,
+    size:             v.size,
+    mrp:              Number(v.mrp),
+    discount_percent: Number(v.discount_percent || 0),
+    selling_price:    Number(v.selling_price),
+    discount_price:   Number(v.discount_price) || Number(v.selling_price),
+    stock:            Number(v.stock),
+    status:           v.status || 'active',
+    is_live:          (v.status || 'active') === 'active' ? 1 : 0,
   }));
 
   // Use FormData so we can attach images alongside the JSON variants
@@ -172,8 +160,10 @@ export const createVariantsBulkAction = async (productId, variants) => {
   fd.append('product_id', productId);
   fd.append('variants', JSON.stringify(cleanVariants));
 
+  const isSingle = cleanVariants.length === 1;
+
   // If single variant, append top-level scalar fields for standard single-endpoint PHP compatibility
-  if (cleanVariants.length === 1) {
+  if (isSingle) {
     const v0 = cleanVariants[0];
     Object.entries(v0).forEach(([key, val]) => {
       if (val !== undefined && val !== null && val !== '') {
@@ -182,68 +172,29 @@ export const createVariantsBulkAction = async (productId, variants) => {
     });
   }
 
-  // Attach images per variant:
-  // - main_img: 1st image file (primary image)
-  // - images[]: remaining image files (gallery images)
+  // Attach non-empty images per variant once (no 4x duplicate binary parts):
+  // - Single variant: main_img, images[], primary_image_index
+  // - Bulk (>1):      main_img[idx], images[idx][], primary_image_index[idx]
   variants.forEach((v, idx) => {
     const imgs = Array.isArray(v.images) ? v.images : [];
-    const files = imgs.filter((img) => img.file instanceof File);
+    const files = imgs.filter((img) => img.file instanceof File && img.file.size > 0);
     const mainImg = files[0];
     const otherImgs = files.slice(1);
 
     if (mainImg) {
-      fd.append(`main_img[${idx}]`, mainImg.file, mainImg.file.name);
-      fd.append(`main_image[${idx}]`, mainImg.file, mainImg.file.name);
-      if (idx === 0) {
-        fd.append('main_img', mainImg.file, mainImg.file.name);
-        fd.append('main_image', mainImg.file, mainImg.file.name);
-      }
+      const mainKey = isSingle ? 'main_img' : `main_img[${idx}]`;
+      fd.append(mainKey, mainImg.file, mainImg.file.name);
     }
 
     otherImgs.forEach((img) => {
-      fd.append(`images[${idx}][]`, img.file, img.file.name);
-      fd.append(`other_images[${idx}][]`, img.file, img.file.name);
-      if (idx === 0) {
-        fd.append('images[]', img.file, img.file.name);
-        fd.append('other_images[]', img.file, img.file.name);
-      }
+      const galleryKey = isSingle ? 'images[]' : `images[${idx}][]`;
+      fd.append(galleryKey, img.file, img.file.name);
     });
 
     if (files.length > 0) {
-      fd.append(`primary_image_index[${idx}]`, '0');
-      if (idx === 0) {
-        fd.append('primary_image_index', '0');
-      }
+      fd.append(isSingle ? 'primary_image_index' : `primary_image_index[${idx}]`, '0');
     }
   });
-
-  // ── Console debug ──────────────────────────────────────────────────────────
-  // console.group('📦 [Variants Bulk] CREATE REQUEST');
-  // console.log('URL          :', URL_VARIANTS_CREATE_BULK);
-  // console.log('product_id   :', productId);
-  // console.log('variant count:', cleanVariants.length);
-  cleanVariants.forEach((v, i) => {
-    const imgCount = Array.isArray(variants[i]?.images)
-      ? variants[i].images.filter((im) => im.file instanceof File).length : 0;
-    // console.group(`  variant[${i}]`);
-    // console.log('color      :', v.color_name, v.color_hex);
-    // console.log('size       :', v.size);
-    // console.log('mrp        :', v.mrp, '| selling:', v.selling_price, '| discount:', v.discount_price);
-    // console.log('stock      :', v.stock, '| status:', v.status);
-    // console.log('images     :', imgCount, 'file(s)');
-    // console.groupEnd();
-  });
-  // console.log('variants JSON:', JSON.stringify(cleanVariants, null, 2));
-
-  // Log all FormData entries
-  // console.group('  FormData entries');
-  for (const [key, val] of fd.entries()) {
-    if (val instanceof File) {
-      // console.log(`  ${key}:`, `File(${val.name}, ${val.size}b, ${val.type})`);
-    } else {
-      // console.log(`  ${key}:`, val.length > 200 ? val.slice(0, 200) + '…' : val);
-    }
-  }
   // console.groupEnd();
   // console.groupEnd();
 
@@ -278,14 +229,37 @@ export const createVariantAction = async (payload, images = []) => {
 
 // ── Update variant ─────────────────────────────────────────────────────────────
 export const updateVariantAction = async (variantId, payload, images = []) => {
-  // console.group('[Variants] ✏️ UPDATE', variantId);
-  // console.log('payload:', payload);
   const fd = buildVariantFormData({ ...payload, variant_id: variantId }, images);
-  // console.groupEnd();
   const res = await fetch(URL_VARIANTS_UPDATE, { method: 'POST', body: fd });
   const data = await handleResponse(res);
-  // console.log('[Variants] ✏️ UPDATE response:', data);
   return data;
+};
+
+// ── Toggle variant PLP live status (active <-> inactive) ───────────────────────
+export const toggleVariantStatusAction = async (variant, nextActive) => {
+  const vid = variant?.variant_id || variant?.id;
+  if (!vid) throw new Error('Missing variant ID');
+  const nextStatus = nextActive ? 'active' : 'inactive';
+  return updateVariantAction(
+    vid,
+    {
+      product_id: variant.product_id || '',
+      sku: variant.sku || variant.sku_id || '',
+      sku_id: variant.sku_id || variant.sku || '',
+      color_name: variant.color_name || '',
+      color_hex: variant.color_hex || '',
+      size: variant.size || 'Free Size',
+      mrp: variant.mrp ?? '',
+      discount_percent: variant.discount_percent ?? '',
+      selling_price: variant.selling_price ?? '',
+      discount_price: variant.discount_price ?? variant.selling_price ?? '',
+      stock: variant.stock ?? 0,
+      is_default: variant.is_default ? 1 : 0,
+      is_live: nextActive ? 1 : 0,
+      status: nextStatus,
+    },
+    []
+  );
 };
 
 // ── Delete variant ─────────────────────────────────────────────────────────────

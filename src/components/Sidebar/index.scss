@@ -1,15 +1,17 @@
 // =============================================================================
-// SIDEBAR — PURE REACT & SCSS (ZERO MUI)
+// ADMIN SIDEBAR — PREVIOUS DARK BACKGROUND (#1a2236) + UI ICON TILES
 // =============================================================================
 
 $sidebar-width: 240px;
+$sidebar-collapsed-width: 72px;
 $sidebar-bg: #1a2236;
-$active-bg: rgba(99, 179, 237, 0.18);
-$active-color: #63b3ed;
-$idle-color: #94a3b8;
+$sidebar-border: rgba(255, 255, 255, 0.07);
+$text-primary: #ffffff;
+$text-secondary: #cbd5e1;
+$text-muted: #94a3b8;
 $hover-bg: rgba(255, 255, 255, 0.06);
 
-// ── Mobile Overlay Backdrop ──────────────────────────────────
+// ── Mobile Overlay Backdrop ───────────────────────────────────────────────────
 .admin-sidebar-overlay {
   position: fixed;
   inset: 0;
@@ -17,14 +19,14 @@ $hover-bg: rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 1100;
-  animation: sidebarOverlayFade 0.25s ease;
+  animation: sidebarOverlayFade 0.22s ease;
 
   @media (min-width: 900px) {
     display: none;
   }
 }
 
-// ── Main Sidebar Element ─────────────────────────────────────
+// ── Main Sidebar Container ────────────────────────────────────────────────────
 .admin-sidebar {
   position: fixed;
   top: 0;
@@ -32,60 +34,169 @@ $hover-bg: rgba(255, 255, 255, 0.06);
   left: 0;
   width: $sidebar-width;
   height: 100vh;
+  height: 100dvh;
   background-color: $sidebar-bg;
-  color: #ffffff;
+  color: $text-primary;
   display: flex;
   flex-direction: column;
   z-index: 1200;
   box-shadow: 2px 0 12px rgba(0, 0, 0, 0.18);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  will-change: width, transform;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   box-sizing: border-box;
 
-  // On Mobile: hidden offscreen by default, slides in when open
   @media (max-width: 899px) {
+    width: min(264px, 84vw);
     transform: translateX(-100%);
+    pointer-events: none;
 
     &.is-mobile-open {
       transform: translateX(0);
+      pointer-events: auto;
     }
   }
 
-  // On Desktop: always visible
   @media (min-width: 900px) {
-    transform: none;
+    transform: translateX(0);
     border-right: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: none;
+
+    &.is-desktop-collapsed:not(.is-hover-expanded) {
+      width: $sidebar-collapsed-width;
+
+      .admin-sidebar__brand {
+        padding: 0 18px;
+
+        .brand-identity {
+          gap: 0;
+        }
+
+        .brand-text {
+          opacity: 0;
+          max-width: 0;
+          transform: translateX(-6px);
+          pointer-events: none;
+          transition:
+            opacity 0.14s ease,
+            max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.18s ease;
+        }
+      }
+
+      .admin-sidebar__group + .admin-sidebar__group {
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .admin-sidebar__group-label {
+        max-height: 0;
+        padding-bottom: 0;
+        opacity: 0;
+      }
+
+      .admin-sidebar__btn {
+        padding: 7px 10px;
+
+        .btn-left {
+          gap: 0;
+        }
+
+        .btn-label,
+        .btn-right {
+          opacity: 0;
+          max-width: 0;
+          transform: translateX(-6px);
+          pointer-events: none;
+          transition:
+            opacity 0.14s ease,
+            max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.18s ease;
+        }
+      }
+
+      .admin-sidebar__submenu-wrapper {
+        grid-template-rows: 0fr !important;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .admin-sidebar__footer {
+        .btn-logout {
+          gap: 0;
+          padding: 8px 10px;
+
+          .logout-label {
+            opacity: 0;
+            max-width: 0;
+            transform: translateX(-6px);
+            pointer-events: none;
+            transition:
+              opacity 0.14s ease,
+              max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.18s ease;
+          }
+        }
+      }
+    }
+
+    &.is-desktop-collapsed.is-hover-expanded {
+      width: $sidebar-width;
+      box-shadow: 12px 0 36px rgba(15, 23, 42, 0.36);
+    }
   }
 
-  // ── Brand Header ───────────────────────────────────────────
+  // ── Brand Header ────────────────────────────────────────────────────────────
   &__brand {
-    padding: 18px 20px;
+    height: 64px;
+    padding: 0 18px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid $sidebar-border;
+    background-color: $sidebar-bg;
+    flex-shrink: 0;
+    transition: padding 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     box-sizing: border-box;
+
+    .brand-identity {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      transition: gap 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     .brand-icon-box {
       width: 36px;
       height: 36px;
-      border-radius: 8px;
-      background-color: #1565c0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1565c0 0%, #2563eb 100%);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(21, 101, 192, 0.35);
-
-      svg {
-        width: 19px;
-        height: 19px;
-      }
+      box-shadow: 0 2px 10px rgba(21, 101, 192, 0.42);
     }
 
     .brand-text {
       min-width: 0;
+      max-width: 170px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      opacity: 1;
+      transform: translateX(0);
+      transition:
+        opacity 0.22s ease 0.05s,
+        max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 
       .brand-title {
         font-size: 0.88rem;
@@ -100,29 +211,93 @@ $hover-bg: rgba(255, 255, 255, 0.06);
       }
 
       .brand-sub {
-        font-size: 0.68rem;
-        color: $idle-color;
-        margin: 0;
-        letter-spacing: 0.02em;
+        font-size: 0.66rem;
+        font-weight: 600;
+        color: #63b3ed;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        line-height: 1;
       }
     }
   }
 
-  // ── Navigation List ────────────────────────────────────────
+  &__mobile-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    @media (min-width: 900px) {
+      display: none;
+    }
+  }
+
+  // ── Navigation Scroll Area ──────────────────────────────────────────────────
   &__nav {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 12px 10px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
     box-sizing: border-box;
+
+    @media (max-height: 540px) {
+      padding: 10px 8px;
+      gap: 10px;
+    }
 
     &::-webkit-scrollbar {
       width: 4px;
     }
     &::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       border-radius: 999px;
     }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: padding 0.24s ease, border-color 0.24s ease;
+  }
+
+  &__group-label {
+    padding: 0 10px 4px;
+    font-size: 0.63rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    max-height: 22px;
+    opacity: 1;
+    transition:
+      max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      padding-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease 0.04s;
   }
 
   &__list {
@@ -134,70 +309,179 @@ $hover-bg: rgba(255, 255, 255, 0.06);
     gap: 3px;
   }
 
-  // ── Navigation Item ────────────────────────────────────────
+  // ── Navigation Row ──────────────────────────────────────────────────────────
   &__item {
     position: relative;
     box-sizing: border-box;
   }
 
   &__btn {
+    --tile-bg: rgba(99, 179, 237, 0.14);
+    --tile-border: rgba(99, 179, 237, 0.24);
+    --tile-color: #63b3ed;
+    --tile-active-bg: #2563eb;
+    --row-active-bg: rgba(99, 179, 237, 0.16);
+    --row-active-border: rgba(99, 179, 237, 0.3);
+
+    &[data-tone='indigo'] {
+      --tile-bg: rgba(129, 140, 248, 0.14);
+      --tile-border: rgba(129, 140, 248, 0.25);
+      --tile-color: #a5b4fc;
+      --tile-active-bg: #4f46e5;
+      --row-active-bg: rgba(129, 140, 248, 0.16);
+      --row-active-border: rgba(129, 140, 248, 0.32);
+    }
+    &[data-tone='amber'] {
+      --tile-bg: rgba(251, 191, 36, 0.14);
+      --tile-border: rgba(251, 191, 36, 0.25);
+      --tile-color: #fcd34d;
+      --tile-active-bg: #d97706;
+      --row-active-bg: rgba(251, 191, 36, 0.14);
+      --row-active-border: rgba(251, 191, 36, 0.3);
+    }
+    &[data-tone='pink'] {
+      --tile-bg: rgba(244, 114, 182, 0.14);
+      --tile-border: rgba(244, 114, 182, 0.25);
+      --tile-color: #f9a8d4;
+      --tile-active-bg: #db2777;
+      --row-active-bg: rgba(244, 114, 182, 0.14);
+      --row-active-border: rgba(244, 114, 182, 0.3);
+    }
+    &[data-tone='emerald'] {
+      --tile-bg: rgba(52, 211, 153, 0.14);
+      --tile-border: rgba(52, 211, 153, 0.25);
+      --tile-color: #6ee7b7;
+      --tile-active-bg: #059669;
+      --row-active-bg: rgba(52, 211, 153, 0.15);
+      --row-active-border: rgba(52, 211, 153, 0.3);
+    }
+    &[data-tone='cyan'] {
+      --tile-bg: rgba(34, 211, 238, 0.14);
+      --tile-border: rgba(34, 211, 238, 0.25);
+      --tile-color: #67e8f9;
+      --tile-active-bg: #0891b2;
+      --row-active-bg: rgba(34, 211, 238, 0.14);
+      --row-active-border: rgba(34, 211, 238, 0.3);
+    }
+    &[data-tone='teal'] {
+      --tile-bg: rgba(45, 212, 191, 0.14);
+      --tile-border: rgba(45, 212, 191, 0.25);
+      --tile-color: #5eead4;
+      --tile-active-bg: #0d9488;
+      --row-active-bg: rgba(45, 212, 191, 0.14);
+      --row-active-border: rgba(45, 212, 191, 0.3);
+    }
+    &[data-tone='orange'] {
+      --tile-bg: rgba(251, 146, 60, 0.14);
+      --tile-border: rgba(251, 146, 60, 0.25);
+      --tile-color: #fdba74;
+      --tile-active-bg: #ea580c;
+      --row-active-bg: rgba(251, 146, 60, 0.14);
+      --row-active-border: rgba(251, 146, 60, 0.3);
+    }
+    &[data-tone='gold'] {
+      --tile-bg: rgba(250, 204, 21, 0.14);
+      --tile-border: rgba(250, 204, 21, 0.25);
+      --tile-color: #fde047;
+      --tile-active-bg: #ca8a04;
+      --row-active-bg: rgba(250, 204, 21, 0.14);
+      --row-active-border: rgba(250, 204, 21, 0.3);
+    }
+    &[data-tone='violet'] {
+      --tile-bg: rgba(167, 139, 250, 0.14);
+      --tile-border: rgba(167, 139, 250, 0.25);
+      --tile-color: #c4b5fd;
+      --tile-active-bg: #7c3aed;
+      --row-active-bg: rgba(167, 139, 250, 0.15);
+      --row-active-border: rgba(167, 139, 250, 0.3);
+    }
+    &[data-tone='sky'] {
+      --tile-bg: rgba(56, 189, 248, 0.14);
+      --tile-border: rgba(56, 189, 248, 0.25);
+      --tile-color: #7dd3fc;
+      --tile-active-bg: #0284c7;
+      --row-active-bg: rgba(56, 189, 248, 0.14);
+      --row-active-border: rgba(56, 189, 248, 0.3);
+    }
+
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: none;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
     background: transparent;
-    color: #cbd5e1;
+    color: $text-secondary;
     cursor: pointer;
     font-size: 0.82rem;
     font-weight: 500;
     font-family: inherit;
     text-align: left;
-    transition: all 0.16s ease;
+    transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     box-sizing: border-box;
 
     &:hover {
       background-color: $hover-bg;
+      border-color: rgba(255, 255, 255, 0.08);
       color: #ffffff;
+
+      .btn-icon-tile {
+        transform: scale(1.05);
+      }
     }
 
     &.is-active {
-      background-color: $active-bg;
+      background-color: var(--row-active-bg);
+      border-color: var(--row-active-border);
       color: #ffffff;
       font-weight: 600;
 
-      .btn-icon {
-        color: $active-color;
+      .btn-icon-tile {
+        background-color: var(--tile-active-bg);
+        border-color: var(--tile-active-bg);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+      }
+
+      .active-indicator-dot {
+        background-color: var(--tile-color);
+        box-shadow: 0 0 8px var(--tile-color);
       }
     }
 
     .btn-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
+      transition: gap 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 
-      .btn-icon {
-        width: 18px;
-        height: 18px;
+      .btn-icon-tile {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background-color: var(--tile-bg);
+        border: 1px solid var(--tile-border);
+        color: var(--tile-color);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        color: inherit;
-
-        svg {
-          width: 18px;
-          height: 18px;
-        }
+        transition: all 0.16s ease;
       }
 
       .btn-label {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        max-width: 160px;
+        opacity: 1;
+        transform: translateX(0);
+        transition:
+          opacity 0.22s ease 0.05s,
+          max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       }
     }
 
@@ -206,9 +490,17 @@ $hover-bg: rgba(255, 255, 255, 0.06);
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      max-width: 30px;
+      overflow: hidden;
+      opacity: 1;
+      transform: translateX(0);
+      transition:
+        opacity 0.22s ease 0.05s,
+        max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 
       .chevron-icon {
-        color: $idle-color;
+        color: $text-muted;
         transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
 
         &.is-rotated {
@@ -217,36 +509,40 @@ $hover-bg: rgba(255, 255, 255, 0.06);
         }
       }
 
-      .active-pill {
-        width: 3px;
-        height: 18px;
-        border-radius: 999px;
-        background-color: $active-color;
+      .active-indicator-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
       }
     }
   }
 
-  // ── Inline Accordion Submenu (100% Visible & Accessible) ──
+  // ── Inline Accordion Submenu ────────────────────────────────────────────────
   &__submenu-wrapper {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 0;
+    transition:
+      grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
     overflow: hidden;
 
     &.is-expanded {
       grid-template-rows: 1fr;
+      opacity: 1;
     }
   }
 
   &__submenu {
     min-height: 0;
     list-style: none;
-    margin: 4px 0 6px 14px;
-    padding: 3px 0 3px 10px;
+    margin: 4px 0 4px 24px;
+    padding: 2px 0 2px 10px;
     border-left: 2px solid rgba(255, 255, 255, 0.12);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     box-sizing: border-box;
   }
 
@@ -259,14 +555,14 @@ $hover-bg: rgba(255, 255, 255, 0.06);
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: none;
+    gap: 9px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
     background: transparent;
-    color: #94a3b8;
+    color: $text-muted;
     cursor: pointer;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 500;
     font-family: inherit;
     text-align: left;
@@ -275,21 +571,24 @@ $hover-bg: rgba(255, 255, 255, 0.06);
 
     &:hover {
       background-color: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.08);
       color: #ffffff;
-      transform: translateX(2px);
 
-      .submenu-icon {
-        color: #63b3ed;
+      .submenu-icon-tile {
+        background-color: rgba(129, 140, 248, 0.2);
+        color: #a5b4fc;
       }
     }
 
     &.is-active {
       background-color: rgba(99, 179, 237, 0.16);
+      border-color: rgba(99, 179, 237, 0.28);
       color: #63b3ed;
       font-weight: 600;
 
-      .submenu-icon {
-        color: #63b3ed;
+      .submenu-icon-tile {
+        background-color: #2563eb;
+        color: #ffffff;
       }
 
       .submenu-active-dot {
@@ -298,20 +597,17 @@ $hover-bg: rgba(255, 255, 255, 0.06);
       }
     }
 
-    .submenu-icon {
-      width: 16px;
-      height: 16px;
+    .submenu-icon-tile {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #94a3b8;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      color: #64748b;
-      transition: color 0.15s ease;
-
-      svg {
-        width: 16px;
-        height: 16px;
-      }
+      transition: all 0.15s ease;
     }
 
     .submenu-label {
@@ -334,44 +630,74 @@ $hover-bg: rgba(255, 255, 255, 0.06);
     }
   }
 
-  // ── Logout Section at Bottom ────────────────────────────────
+  // ── Footer / Logout Button ──────────────────────────────────────────────────
   &__footer {
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    border-top: 1px solid $sidebar-border;
     padding: 12px 10px;
+    background-color: $sidebar-bg;
+    flex-shrink: 0;
     box-sizing: border-box;
 
     .btn-logout {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
-      color: #ef4444;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      background-color: rgba(239, 68, 68, 0.08);
+      color: #f87171;
       cursor: pointer;
       font-size: 0.82rem;
-      font-weight: 500;
+      font-weight: 600;
       font-family: inherit;
-      transition: all 0.15s ease;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-sizing: border-box;
 
-      &:hover {
-        background-color: rgba(239, 68, 68, 0.1);
+      .logout-icon-tile {
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        background-color: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.28);
         color: #f87171;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.16s ease;
       }
 
-      svg {
-        width: 18px;
-        height: 18px;
-        flex-shrink: 0;
+      .logout-label {
+        white-space: nowrap;
+        overflow: hidden;
+        max-width: 140px;
+        opacity: 1;
+        transform: translateX(0);
+        transition:
+          opacity 0.22s ease 0.05s,
+          max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      &:hover {
+        background-color: rgba(239, 68, 68, 0.16);
+        border-color: rgba(248, 113, 113, 0.4);
+        color: #ffffff;
+
+        .logout-icon-tile {
+          background-color: #ef4444;
+          border-color: #ef4444;
+          color: #ffffff;
+        }
       }
     }
   }
 }
 
 // =============================================================================
-// LOGOUT CONFIRM MODAL DIALOG (PURE SCSS, NO MUI DIALOG)
+// LOGOUT CONFIRMATION DIALOG
 // =============================================================================
 .admin-dialog-backdrop {
   position: fixed;
@@ -391,11 +717,24 @@ $hover-bg: rgba(255, 255, 255, 0.06);
     background: #ffffff;
     border-radius: 14px;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.24);
-    max-width: 420px;
+    max-width: 400px;
     width: 100%;
     padding: 24px;
     animation: dialogPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     box-sizing: border-box;
+
+    .dialog-icon-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
 
     .dialog-title {
       font-size: 1.15rem;
@@ -405,7 +744,7 @@ $hover-bg: rgba(255, 255, 255, 0.06);
     }
 
     .dialog-desc {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #64748b;
       line-height: 1.5;
       margin: 0 0 22px;
@@ -454,7 +793,6 @@ $hover-bg: rgba(255, 255, 255, 0.06);
   }
 }
 
-// ── Keyframe Animations ───────────────────────────────────────
 @keyframes sidebarOverlayFade {
   from { opacity: 0; }
   to { opacity: 1; }

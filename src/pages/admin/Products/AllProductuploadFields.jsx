@@ -137,6 +137,9 @@ export function validateImageFiles(images = []) {
   return '';
 }
 
+const parseBoolFlag = (val) =>
+  val === true || val === 1 || val === '1' || val === 'true';
+
 export function mapProductToForm(product = {}) {
   const existingColors = Array.isArray(product.selectedColors)
     ? product.selectedColors
@@ -190,10 +193,13 @@ export function mapProductToForm(product = {}) {
     heroBannerCTA: product.heroBannerCTA || product.heroBanner_cta || '',
     heroBannerUrl: product.heroBannerUrl || product.heroBanner_url || '',
     // Visibility
-    isLive: product.is_live === true || product.isLive === true,
-    isNewArrival: product.is_new_arrival === true || product.isNewArrival === true,
-    showInCardSlider: product.show_in_card_slider === true || product.showInCardSlider === true,
-    isPublished: product.status === 'published' || product.isPublished === true,
+    isLive: parseBoolFlag(product.is_live ?? product.isLive),
+    isNewArrival: parseBoolFlag(product.is_new_arrival ?? product.isNewArrival),
+    showInCardSlider: parseBoolFlag(product.show_in_card_slider ?? product.showInCardSlider),
+    isPublished: product.status === 'published' || parseBoolFlag(product.is_published ?? product.isPublished),
+    isVisibleOnWebsite: parseBoolFlag(
+      product.is_visible_on_website ?? product.isVisibleOnWebsite ?? (product.status === 'published' ? 1 : 0)
+    ),
     images: mapStoredImagesToForm(product),
   };
 }
@@ -330,6 +336,23 @@ export function buildProductPayload(
   };
 
   return payload;
+}
+
+export function buildToggleProductStatusPayload(product = {}, nextLive = true) {
+  const form = mapProductToForm(product);
+  const pid = resolveProductId(product);
+  const nextStatus = nextLive ? 'published' : 'draft';
+  return buildProductPayload(
+    {
+      ...form,
+      isLive: nextLive,
+      isPublished: nextLive,
+      isVisibleOnWebsite: nextLive,
+    },
+    nextStatus,
+    [],
+    pid
+  );
 }
 
 export function validateProductForm(form, mode = 'publish') {

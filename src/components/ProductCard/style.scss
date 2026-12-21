@@ -25,16 +25,28 @@ $v-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sa
   cursor: pointer;
   box-sizing: border-box;
   width: 100%;
-  height: 520px;
+  height: 580px;
   font-family: $v-font-sans;
   transition: transform 0.28s ease, box-shadow 0.28s ease;
 
+  @media (max-width: 1200px) {
+    height: 545px;
+  }
+
   @media (max-width: 900px) {
-    height: 500px;
+    height: 520px;
+  }
+
+  @media (max-width: 768px) {
+    height: 525px;
   }
 
   @media (max-width: 600px) {
-    height: 485px;
+    height: 495px;
+  }
+
+  @media (max-width: 420px) {
+    height: 475px;
   }
 
   &:hover {
@@ -46,7 +58,9 @@ $v-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sa
   &__img-wrap {
     position: relative;
     width: 100%;
-    height: 250px;
+    height: 308px;
+    aspect-ratio: unset;
+    border-radius: 0;
     background: #f6f5f3;
     overflow: hidden;
     display: flex;
@@ -54,11 +68,20 @@ $v-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sa
     justify-content: center;
     flex-shrink: 0;
 
+    @media (max-width: 1200px) {
+      height: 270px;
+    }
     @media (max-width: 900px) {
-      height: 225px;
+      height: 240px;
+    }
+    @media (max-width: 768px) {
+      height: 220px;
     }
     @media (max-width: 600px) {
-      height: 190px;
+      height: 195px;
+    }
+    @media (max-width: 420px) {
+      height: 175px;
     }
   }
 
@@ -67,12 +90,12 @@ $v-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sa
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: fill;
     display: block;
-    transition: transform 0.4s ease;
+    transition: transform 0.28s ease;
   }
   &:hover &__img {
-    transform: scale(1.04);
+    transform: none;
   }
 
   &__img-placeholder {
@@ -218,6 +241,13 @@ $v-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sa
     font-weight: 700;
     color: $v-black;
     line-height: 1;
+
+    @media (max-width: 600px) {
+      font-size: 16px;
+    }
+    @media (max-width: 380px) {
+      font-size: 15px;
+    }
   }
 
   &__mrp {
@@ -225,12 +255,20 @@ $v-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sa
     color: #999;
     text-decoration: line-through;
     font-weight: 400;
+
+    @media (max-width: 600px) {
+      font-size: 10.5px;
+    }
   }
 
   &__off {
     font-size: 11px;
     color: #d55353;
     font-weight: 700;
+
+    @media (max-width: 600px) {
+      font-size: 10px;
+    }
   }
 
   // Feature tags
@@ -244,7 +282,7 @@ $v-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sa
     margin: 0;
 
     @media (max-width: 600px) {
-      height: 38px;
+      height: 32px;
       gap: 4px;
     }
   }

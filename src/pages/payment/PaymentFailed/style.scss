@@ -8,14 +8,36 @@
 
   &--failed {
     background: linear-gradient(145deg, #fff5f5 0%, #ffebee 40%, #fffafa 100%);
+
+    .pay-result__bg-circle {
+      &--1 { width: 400px; height: 400px; top: -100px; left: -100px; background: #ef9a9a; }
+      &--2 { width: 300px; height: 300px; bottom: -80px; right: -80px; background: #ffcdd2; }
+    }
+
+    .pay-result__icon-wrap,
+    .pay-result__icon-wrap--failed {
+      background: rgba(229, 57, 53, 0.08);
+      box-shadow: 0 0 0 8px rgba(229, 57, 53, 0.06);
+    }
+
+    .pay-result__badge,
+    .pay-result__badge--failed {
+      background: rgba(229, 57, 53, 0.08);
+      color: #c62828;
+      border: 1px solid rgba(229, 57, 53, 0.22);
+    }
+
+    .pay-result__btn--primary {
+      background: #001f3f;
+      color: #ffffff;
+      &:hover { background: #002d5a; }
+    }
   }
 
   &__bg { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 
   &__bg-circle {
     position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35;
-    &--1 { width: 400px; height: 400px; top: -100px; left: -100px; background: #ef9a9a; }
-    &--2 { width: 300px; height: 300px; bottom: -80px; right: -80px; background: #ffcdd2; }
   }
 
   &__card {
@@ -35,8 +57,6 @@
   &__icon-wrap {
     width: 80px; height: 80px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(229,57,53,0.08);
-    box-shadow: 0 0 0 8px rgba(229,57,53,0.06);
   }
 
   &__x-icon {
@@ -57,8 +77,6 @@
     padding: 0.3rem 1rem; border-radius: 99px;
     font-size: 0.72rem; font-weight: 700;
     letter-spacing: 0.08em; text-transform: uppercase;
-    background: rgba(229,57,53,0.08); color: #c62828;
-    border: 1px solid rgba(229,57,53,0.18);
   }
 
   &__title {
@@ -110,10 +128,6 @@
     transition: all 0.2s ease;
     &:active { transform: scale(0.98); }
 
-    &--primary {
-      background: #001f3f; color: #ffffff;
-      &:hover { background: #002d5a; }
-    }
     &--outline {
       background: transparent; border: 1.5px solid #dee2e6; color: #495057;
       &:hover { border-color: #6c757d; background: #f8f9fa; }

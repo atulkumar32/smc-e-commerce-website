@@ -1,13 +1,15 @@
 // =============================================================================
-// ADMIN LAYOUT — PURE REACT & SCSS (ZERO MUI)
+// ADMIN LAYOUT — PURE REACT & SCSS (ZERO MUI, FULL BREAKPOINT RESPONSIVENESS)
 // =============================================================================
 
 $drawer-width: 240px;
+$drawer-collapsed-width: 72px;
 $header-height: 64px;
 
 .admin-layout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: #ffffff;
   color: #1e293b;
   position: relative;
@@ -15,11 +17,15 @@ $header-height: 64px;
 
   &__main {
     flex: 1;
+    min-width: 0;
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     margin-left: 0;
-    transition: margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+      width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     background-color: #ffffff;
     box-sizing: border-box;
     width: 100%;
@@ -30,16 +36,32 @@ $header-height: 64px;
     }
   }
 
+  &.is-sidebar-collapsed &__main {
+    @media (min-width: 900px) {
+      margin-left: $drawer-collapsed-width;
+      width: calc(100% - #{$drawer-collapsed-width});
+    }
+  }
+
   &__content {
     flex: 1;
     padding: 20px 24px 36px;
     margin-top: $header-height;
     box-sizing: border-box;
+    width: 100%;
     max-width: 100%;
     background-color: #ffffff;
 
-    @media (max-width: 600px) {
-      padding: 16px 14px 28px;
+    @media (min-width: 1440px) {
+      padding: 21px 18px 37px;
+    }
+
+    @media (max-width: 899px) {
+      padding: 18px 16px 30px;
+    }
+
+    @media (max-width: 479px) {
+      padding: 14px 12px 24px;
     }
   }
 }

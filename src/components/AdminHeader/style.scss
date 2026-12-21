@@ -4,6 +4,7 @@
 
 $header-height: 64px;
 $drawer-width: 240px;
+$drawer-collapsed-width: 72px;
 
 .admin-header {
   position: fixed;
@@ -24,6 +25,11 @@ $drawer-width: 240px;
   @media (min-width: 900px) {
     left: $drawer-width;
     width: calc(100% - #{$drawer-width});
+
+    &.is-sidebar-collapsed {
+      left: $drawer-collapsed-width;
+      width: calc(100% - #{$drawer-collapsed-width});
+    }
   }
 
   &__inner {
@@ -31,11 +37,21 @@ $drawer-width: 240px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px;
+    gap: 12px;
+    padding: 0 24px;
     box-sizing: border-box;
 
-    @media (max-width: 600px) {
-      padding: 0 14px;
+    @media (min-width: 1440px) {
+      padding: 0 16px;
+    }
+
+    @media (max-width: 899px) {
+      padding: 0 16px;
+    }
+
+    @media (max-width: 479px) {
+      padding: 0 12px;
+      gap: 8px;
     }
   }
 
@@ -43,29 +59,91 @@ $drawer-width: 240px;
     display: flex;
     align-items: center;
     gap: 12px;
+    flex: 1;
     min-width: 0;
+
+    @media (max-width: 479px) {
+      gap: 8px;
+    }
   }
 
   &__menu-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 8px;
     border: none;
+    outline: none;
     background: transparent;
-    color: #475569;
+    color: #334155;
     cursor: pointer;
-    transition: all 0.18s ease;
+    flex-shrink: 0;
+    box-shadow: none;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 
-    &:hover {
-      background: #f1f5f9;
-      color: #0f172a;
+    .admin-burger-icon {
+      width: 18px;
+      height: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+
+      &__bar {
+        display: block;
+        height: 2px;
+        border-radius: 999px;
+        background-color: currentColor;
+        transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+          background-color 0.18s ease;
+
+        &--top {
+          width: 18px;
+        }
+        &--mid {
+          width: 18px;
+        }
+        &--bot {
+          width: 18px;
+        }
+      }
     }
 
-    @media (min-width: 900px) {
-      display: none;
+    &.is-open {
+      background: transparent;
+      color: #0f172a;
+
+      .admin-burger-icon__bar--top {
+        width: 18px;
+      }
+      .admin-burger-icon__bar--mid {
+        width: 12px;
+        background-color: #2563eb;
+      }
+      .admin-burger-icon__bar--bot {
+        width: 15px;
+      }
+    }
+
+    &:hover {
+      background: rgba(15, 23, 42, 0.06);
+      color: #1d4ed8;
+
+      .admin-burger-icon__bar--mid {
+        width: 18px;
+        background-color: #2563eb;
+      }
+
+      .admin-burger-icon__bar--bot {
+        width: 18px;
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
     }
   }
 
@@ -80,7 +158,11 @@ $drawer-width: 240px;
     text-overflow: ellipsis;
 
     @media (max-width: 600px) {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
+    }
+
+    @media (max-width: 400px) {
+      font-size: 0.94rem;
     }
   }
 
@@ -89,6 +171,10 @@ $drawer-width: 240px;
     align-items: center;
     gap: 12px;
     flex-shrink: 0;
+
+    @media (max-width: 479px) {
+      gap: 8px;
+    }
   }
 
   // ── Notification Bell Container & Dropdown ──────────────────
@@ -172,7 +258,7 @@ $drawer-width: 240px;
   right: 0;
   margin-top: 10px;
   width: 380px;
-  max-width: calc(100vw - 28px);
+  max-width: calc(100vw - 24px);
   background-color: #ffffff;
   border-radius: 16px;
   border: 1px solid #e2e8f0;
@@ -181,6 +267,16 @@ $drawer-width: 240px;
   z-index: 1200;
   animation: adminNotifFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
+
+  @media (max-width: 520px) {
+    position: fixed;
+    top: 68px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    margin-top: 0;
+  }
 
   // Invisible top hover bridge
   &::before {
@@ -276,6 +372,56 @@ $drawer-width: 240px;
             color: #ffffff;
             background: rgba(255, 255, 255, 0.2);
           }
+        }
+      }
+    }
+  }
+
+  // ── Switch Tabs (Orders / Reviews) ──────────────────────────
+  &__tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+
+    .notif-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      .tab-count {
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 0.68rem;
+      }
+
+      &:hover {
+        background: #f8fafc;
+        color: #0f172a;
+      }
+
+      &.is-active {
+        background: #eff6ff;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+
+        .tab-count {
+          background: #2563eb;
+          color: #ffffff;
         }
       }
     }
@@ -407,6 +553,17 @@ $drawer-width: 240px;
           color: #f59e0b;
         }
       }
+
+      .order-amt-badge {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        flex-shrink: 0;
+      }
     }
 
     .item-quote {
@@ -439,6 +596,12 @@ $drawer-width: 240px;
         padding: 1px 6px;
         border-radius: 4px;
         line-height: 1.3;
+
+        &--paid {
+          background: #dcfce7;
+          color: #15803d;
+          border-color: #86efac;
+        }
       }
 
       .time-info {

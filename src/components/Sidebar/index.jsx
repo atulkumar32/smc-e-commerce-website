@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
+  Backpack,
   Package,
   Layers,
   PlusSquare,
@@ -12,57 +13,134 @@ import {
   MapPin,
   Palette,
   Star,
-  Tag,
+  TicketPercent,
   Mail,
   LogOut,
   ChevronDown,
+  X,
 } from 'lucide-react';
 import { clearAdminAuth } from '../../services/apiClients';
 import './index.scss';
 
 export const DRAWER_WIDTH = 240;
 
-const menuItems = [
-  { label: 'Dashboard',         path: '/admin/dashboard',          icon: <LayoutDashboard size={18} /> },
+const menuSections = [
   {
-    label: 'Products',
-    path:  '/admin/products',
-    icon:  <Package size={18} />,
-    children: [
-      { label: 'Master Products', path: '/admin/products',    icon: <Layers size={16} /> },
-      { label: 'Add Variant',     path: '/admin/add-variant',  icon: <PlusSquare size={16} /> },
+    section: 'Overview',
+    items: [
+      {
+        label: 'Dashboard',
+        path: '/admin/dashboard',
+        tone: 'blue',
+        icon: <LayoutDashboard size={16} strokeWidth={2} />,
+      },
     ],
   },
-  { label: 'Categories',        path: '/admin/categories',         icon: <FolderTree size={18} /> },
-  { label: 'Orders',            path: '/admin/orders',             icon: <ShoppingBag size={18} /> },
-  { label: 'Users',             path: '/admin/users',              icon: <Users size={18} /> },
-  { label: 'Shipments',         path: '/admin/shipments',          icon: <Truck size={18} /> },
-  { label: 'Pincodes',          path: '/admin/pincodes',           icon: <MapPin size={18} /> },
-  { label: 'Color Codes',       path: '/admin/bulk-upload-colors', icon: <Palette size={18} /> },
-  { label: 'Reviews & Ratings', path: '/admin/reviews',            icon: <Star size={18} /> },
-  { label: 'Coupons',           path: '/admin/coupons',            icon: <Tag size={18} /> },
-  { label: 'Send Mail',         path: '/admin/send-emails',        icon: <Mail size={18} /> },
+  {
+    section: 'Catalog',
+    items: [
+      {
+        label: 'Products',
+        path: '/admin/products',
+        tone: 'indigo',
+        icon: <Package size={16} strokeWidth={2} />,
+        children: [
+          {
+            label: 'Master Products',
+            path: '/admin/products',
+            icon: <Layers size={14} strokeWidth={2} />,
+          },
+          {
+            label: 'Add Variant',
+            path: '/admin/add-variant',
+            icon: <PlusSquare size={14} strokeWidth={2} />,
+          },
+        ],
+      },
+      {
+        label: 'Categories',
+        path: '/admin/categories',
+        tone: 'amber',
+        icon: <FolderTree size={16} strokeWidth={2} />,
+      },
+      {
+        label: 'Color Codes',
+        path: '/admin/bulk-upload-colors',
+        tone: 'pink',
+        icon: <Palette size={16} strokeWidth={2} />,
+      },
+    ],
+  },
+  {
+    section: 'Operations',
+    items: [
+      {
+        label: 'Orders',
+        path: '/admin/orders',
+        tone: 'emerald',
+        icon: <ShoppingBag size={16} strokeWidth={2} />,
+      },
+      {
+        label: 'Shipments',
+        path: '/admin/shipments',
+        tone: 'cyan',
+        icon: <Truck size={16} strokeWidth={2} />,
+      },
+      {
+        label: 'Users',
+        path: '/admin/users',
+        tone: 'teal',
+        icon: <Users size={16} strokeWidth={2} />,
+      },
+      {
+        label: 'Pincodes',
+        path: '/admin/pincodes',
+        tone: 'orange',
+        icon: <MapPin size={16} strokeWidth={2} />,
+      },
+    ],
+  },
+  {
+    section: 'Engagement',
+    items: [
+      {
+        label: 'Reviews & Ratings',
+        path: '/admin/reviews',
+        tone: 'gold',
+        icon: <Star size={16} strokeWidth={2} />,
+      },
+      {
+        label: 'Coupons',
+        path: '/admin/coupons',
+        tone: 'violet',
+        icon: <TicketPercent size={16} strokeWidth={2} />,
+      },
+      {
+        label: 'Send Mail',
+        path: '/admin/send-emails',
+        tone: 'sky',
+        icon: <Mail size={16} strokeWidth={2} />,
+      },
+    ],
+  },
 ];
 
-function NavItem({ item, currentPath, onNavigate, onMobileClose }) {
+function NavItem({ item, currentPath, onNavigate, onMobileClose, isDesktopCollapsed, onExpandDesktop }) {
   const hasChildren = Array.isArray(item.children) && item.children.length > 0;
 
-  // Check if any sub-item is currently active
   const isChildActive = hasChildren && item.children.some(
-    (c) => currentPath === c.path ||
+    (c) =>
+      currentPath === c.path ||
       (c.path !== '/admin/dashboard' && currentPath.startsWith(c.path))
   );
 
-  // Check if this parent item itself is active (for non-children items)
   const isParentActive = !hasChildren && (
     currentPath === item.path ||
     (item.path !== '/admin/dashboard' && currentPath.startsWith(item.path))
   );
 
-  // Accordion state: default open if currently on child route
   const [isOpen, setIsOpen] = useState(isChildActive);
 
-  // Keep accordion open when navigating to child route
   useEffect(() => {
     if (isChildActive) {
       setIsOpen(true);
@@ -71,7 +149,12 @@ function NavItem({ item, currentPath, onNavigate, onMobileClose }) {
 
   const handleParentClick = () => {
     if (hasChildren) {
-      setIsOpen((prev) => !prev);
+      if (isDesktopCollapsed) {
+        onExpandDesktop?.();
+        setIsOpen(true);
+      } else {
+        setIsOpen((prev) => !prev);
+      }
     } else {
       onNavigate(item.path);
       onMobileClose?.();
@@ -83,16 +166,20 @@ function NavItem({ item, currentPath, onNavigate, onMobileClose }) {
     onMobileClose?.();
   };
 
+  const isRowActive = isParentActive || isChildActive;
+
   return (
     <li className={`admin-sidebar__item ${hasChildren ? 'has-children' : ''} ${isOpen ? 'is-open' : ''}`}>
       <button
         type="button"
-        className={`admin-sidebar__btn ${isParentActive || isChildActive ? 'is-active' : ''}`}
+        className={`admin-sidebar__btn ${isRowActive ? 'is-active' : ''}`}
         onClick={handleParentClick}
         aria-expanded={hasChildren ? isOpen : undefined}
+        title={isDesktopCollapsed ? item.label : undefined}
+        data-tone={item.tone || 'blue'}
       >
         <div className="btn-left">
-          <span className="btn-icon">{item.icon}</span>
+          <span className="btn-icon-tile">{item.icon}</span>
           <span className="btn-label">{item.label}</span>
         </div>
 
@@ -100,16 +187,16 @@ function NavItem({ item, currentPath, onNavigate, onMobileClose }) {
           {hasChildren && (
             <ChevronDown
               size={15}
+              strokeWidth={2.2}
               className={`chevron-icon ${isOpen ? 'is-rotated' : ''}`}
             />
           )}
           {isParentActive && !hasChildren && (
-            <span className="active-pill" />
+            <span className="active-indicator-dot" aria-hidden="true" />
           )}
         </div>
       </button>
 
-      {/* Accordion Submenu (Inline, 100% visible on desktop & mobile, never clipped) */}
       {hasChildren && (
         <div className={`admin-sidebar__submenu-wrapper ${isOpen ? 'is-expanded' : ''}`}>
           <ul className="admin-sidebar__submenu" role="menu" aria-label={`${item.label} submenu`}>
@@ -126,7 +213,7 @@ function NavItem({ item, currentPath, onNavigate, onMobileClose }) {
                     onClick={() => handleSubNavigate(sub.path)}
                     role="menuitem"
                   >
-                    <span className="submenu-icon">{sub.icon}</span>
+                    <span className="submenu-icon-tile">{sub.icon}</span>
                     <span className="submenu-label">{sub.label}</span>
                     {isSubActive && <span className="submenu-active-dot" />}
                   </button>
@@ -140,12 +227,46 @@ function NavItem({ item, currentPath, onNavigate, onMobileClose }) {
   );
 }
 
-function Sidebar({ mobileOpen, onMobileClose }) {
+function Sidebar({ isMobile = false, mobileOpen, desktopOpen = true, onExpandDesktop, onMobileClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [hoverExpanded, setHoverExpanded] = useState(false);
+  const hoverLeaveTimerRef = useRef(null);
 
-  // Close mobile sidebar on Escape key
+  useEffect(() => {
+    if (desktopOpen || isMobile) {
+      if (hoverLeaveTimerRef.current) clearTimeout(hoverLeaveTimerRef.current);
+      setHoverExpanded(false);
+    }
+  }, [desktopOpen, isMobile]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverLeaveTimerRef.current) clearTimeout(hoverLeaveTimerRef.current);
+    };
+  }, []);
+
+  const effectiveDesktopCollapsed = !isMobile && !desktopOpen;
+  const isVisuallyCollapsed = effectiveDesktopCollapsed && !hoverExpanded;
+
+  const handleMouseEnterSidebar = () => {
+    if (!effectiveDesktopCollapsed) return;
+    if (hoverLeaveTimerRef.current) {
+      clearTimeout(hoverLeaveTimerRef.current);
+      hoverLeaveTimerRef.current = null;
+    }
+    setHoverExpanded(true);
+  };
+
+  const handleMouseLeaveSidebar = () => {
+    if (!effectiveDesktopCollapsed) return;
+    if (hoverLeaveTimerRef.current) clearTimeout(hoverLeaveTimerRef.current);
+    hoverLeaveTimerRef.current = setTimeout(() => {
+      setHoverExpanded(false);
+    }, 80);
+  };
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -165,7 +286,6 @@ function Sidebar({ mobileOpen, onMobileClose }) {
 
   return (
     <>
-      {/* Mobile Backdrop Overlay */}
       {mobileOpen && (
         <div
           className="admin-sidebar-overlay"
@@ -174,51 +294,76 @@ function Sidebar({ mobileOpen, onMobileClose }) {
         />
       )}
 
-      {/* Main Sidebar Element */}
-      <aside className={`admin-sidebar ${mobileOpen ? 'is-mobile-open' : ''}`} aria-label="Admin navigation sidebar">
+      <aside
+        className={`admin-sidebar ${mobileOpen ? 'is-mobile-open' : ''} ${effectiveDesktopCollapsed ? 'is-desktop-collapsed' : ''} ${effectiveDesktopCollapsed && hoverExpanded ? 'is-hover-expanded' : ''}`}
+        aria-label="Admin navigation sidebar"
+        onMouseEnter={handleMouseEnterSidebar}
+        onMouseLeave={handleMouseLeaveSidebar}
+      >
         {/* Brand Header */}
         <div className="admin-sidebar__brand">
-          <div className="brand-icon-box">
-            <LayoutDashboard size={19} />
+          <div className="brand-identity">
+            <div className="brand-icon-box" aria-hidden="true">
+              <Backpack size={19} strokeWidth={2.1} />
+            </div>
+            <div className="brand-text">
+              <h2 className="brand-title">Shree Mahaveer</h2>
+              <span className="brand-sub">Admin Console</span>
+            </div>
           </div>
-          <div className="brand-text">
-            <h2 className="brand-title">Shree Mahaveer</h2>
-            <span className="brand-sub">Collections Admin</span>
-          </div>
+
+          <button
+            type="button"
+            className="admin-sidebar__mobile-close"
+            onClick={onMobileClose}
+            aria-label="Close navigation menu"
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        {/* Navigation Items */}
+        {/* Navigation Sections */}
         <nav className="admin-sidebar__nav">
-          <ul className="admin-sidebar__list">
-            {menuItems.map((item) => (
-              <NavItem
-                key={item.path}
-                item={item}
-                currentPath={location.pathname}
-                onNavigate={(path) => navigate(path)}
-                onMobileClose={onMobileClose}
-              />
-            ))}
-          </ul>
+          {menuSections.map((group) => (
+            <div key={group.section} className="admin-sidebar__group">
+              <div className="admin-sidebar__group-label">{group.section}</div>
+              <ul className="admin-sidebar__list">
+                {group.items.map((item) => (
+                  <NavItem
+                    key={item.path}
+                    item={item}
+                    currentPath={location.pathname}
+                    onNavigate={(path) => navigate(path)}
+                    onMobileClose={onMobileClose}
+                    isDesktopCollapsed={isVisuallyCollapsed}
+                    onExpandDesktop={onExpandDesktop}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
 
-        {/* Logout Button */}
+        {/* Logout Footer */}
         <div className="admin-sidebar__footer">
           <button
             type="button"
             className="btn-logout"
+            title={isVisuallyCollapsed ? 'Logout' : undefined}
             onClick={() => {
               setLogoutOpen(true);
               onMobileClose?.();
             }}
           >
-            <LogOut size={18} />
-            <span>Logout</span>
+            <span className="logout-icon-tile">
+              <LogOut size={16} strokeWidth={2} />
+            </span>
+            <span className="logout-label">Logout</span>
           </button>
         </div>
       </aside>
 
-      {/* Logout Confirmation Modal (Pure React + SCSS) */}
+      {/* Logout Confirmation Modal */}
       {logoutOpen && (
         <div
           className="admin-dialog-backdrop"
@@ -228,9 +373,12 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           aria-labelledby="logout-dialog-title"
         >
           <div className="admin-dialog-card" onClick={(e) => e.stopPropagation()}>
+            <div className="dialog-icon-badge" aria-hidden="true">
+              <LogOut size={20} strokeWidth={2} />
+            </div>
             <h3 id="logout-dialog-title" className="dialog-title">Confirm Logout</h3>
             <p className="dialog-desc">
-              Are you sure you want to logout? This will clear your admin session.
+              Are you sure you want to logout? This will clear your current admin session.
             </p>
             <div className="dialog-actions">
               <button

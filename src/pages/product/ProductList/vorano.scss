@@ -17,6 +17,7 @@ body { background: $v-white; font-family: $v-font-sans; }
 // ─────────────────────────────────────────────────────────────
 .pl {
   background: $v-white;
+  overflow-x: clip;
 
   &__breadcrumb {
     font-family: $v-font-sans;
@@ -95,13 +96,14 @@ body { background: $v-white; font-family: $v-font-sans; }
     }
   }
 
-  // ── Grid ──
+  // ── Grid (4 cards per row on desktop, scales down on tablet/mobile) ──
   &__grid {
     grid-template-columns: repeat(4, 1fr) !important;
-    gap: 22px !important;
+    gap: 16px !important;
 
-    @media (max-width: 1100px) { grid-template-columns: repeat(3, 1fr) !important; }
-    @media (max-width: 750px)  { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+    @media (max-width: 1150px) { grid-template-columns: repeat(3, 1fr) !important; }
+    @media (max-width: 900px)  { grid-template-columns: repeat(2, 1fr) !important; gap: 14px !important; }
+    @media (max-width: 500px)  { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
   }
 
   // ── Load more ──
@@ -127,7 +129,7 @@ body { background: $v-white; font-family: $v-font-sans; }
 //  PRODUCT CARD — VORANO style
 // ─────────────────────────────────────────────────────────────
 .pcard {
-  height: 520px !important;
+  height: 580px !important;
   display: flex !important;
   flex-direction: column !important;
   border: 1px solid $v-border !important;
@@ -139,12 +141,24 @@ body { background: $v-white; font-family: $v-font-sans; }
   transition: transform 0.28s ease, box-shadow 0.28s ease !important;
   box-sizing: border-box !important;
 
+  @media (max-width: 1200px) {
+    height: 545px !important;
+  }
+
   @media (max-width: 900px) {
-    height: 500px !important;
+    height: 520px !important;
+  }
+
+  @media (max-width: 768px) {
+    height: 525px !important;
   }
 
   @media (max-width: 600px) {
-    height: 485px !important;
+    height: 495px !important;
+  }
+
+  @media (max-width: 420px) {
+    height: 475px !important;
   }
 
   .stagger-text {
@@ -157,24 +171,41 @@ body { background: $v-white; font-family: $v-font-sans; }
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08) !important;
   }
 
-  // Image area
+  // Image area (308px desktop height with proportional responsive scaling)
   &__img-wrap {
-    height: 250px !important;
+    height: 308px !important;
     aspect-ratio: unset !important;
     border-radius: 0 !important;
     background: #f6f5f3 !important;
     flex-shrink: 0 !important;
 
+    @media (max-width: 1200px) {
+      height: 270px !important;
+    }
     @media (max-width: 900px) {
-      height: 225px !important;
+      height: 240px !important;
+    }
+    @media (max-width: 768px) {
+      height: 220px !important;
     }
     @media (max-width: 600px) {
-      height: 190px !important;
+      height: 195px !important;
+    }
+    @media (max-width: 420px) {
+      height: 175px !important;
     }
   }
 
-  &__img { transition: transform 0.4s ease !important; }
-  &:hover &__img { transform: scale(1.04) !important; }
+  &__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill !important;
+    display: block;
+    transition: transform 0.28s ease !important;
+  }
+  &:hover &__img { transform: none !important; }
 
   // Badge
   &__badge {
@@ -295,18 +326,33 @@ body { background: $v-white; font-family: $v-font-sans; }
     font-weight: 700 !important;
     color: $v-black !important;
     line-height: 1 !important;
+
+    @media (max-width: 600px) {
+      font-size: 16px !important;
+    }
+    @media (max-width: 380px) {
+      font-size: 15px !important;
+    }
   }
 
   &__mrp {
     font-size: 12px !important;
     color: #999 !important;
     text-decoration: line-through !important;
+
+    @media (max-width: 600px) {
+      font-size: 10.5px !important;
+    }
   }
 
   &__off {
     font-size: 11px !important;
     color: #d55353 !important;
     font-weight: 700 !important;
+
+    @media (max-width: 600px) {
+      font-size: 10px !important;
+    }
   }
 
   // Feature tags
@@ -320,7 +366,7 @@ body { background: $v-white; font-family: $v-font-sans; }
     margin: 0 !important;
 
     @media (max-width: 600px) {
-      height: 38px !important;
+      height: 32px !important;
       gap: 4px !important;
     }
   }
@@ -360,12 +406,18 @@ body { background: $v-white; font-family: $v-font-sans; }
   &__btn {
     border-radius: 0 !important;
     font-family: $v-font-sans !important;
-    font-size: 11.5px !important;
+    font-size: 11px !important;
     font-weight: 700 !important;
-    letter-spacing: 0.4px !important;
-    padding: 10px 8px !important;
+    letter-spacing: 0.35px !important;
+    padding: 9px 6px !important;
     transition: background 0.25s !important;
     height: 38px !important;
+
+    @media (max-width: 1360px) {
+      font-size: 10.5px !important;
+      letter-spacing: 0.2px !important;
+      padding: 8px 5px !important;
+    }
 
     @media (max-width: 768px) {
       width: 100% !important;
@@ -546,9 +598,10 @@ body { background: $v-white; font-family: $v-font-sans; }
   align-items: start;
   padding-top: 22px;
   padding-bottom: 80px;
+  overflow-x: clip;
 
-  @media (max-width: 1050px) { grid-template-columns: 210px 1fr; }
-  @media (max-width: 750px)  { display: block; }
+  @media (max-width: 1050px) { grid-template-columns: 210px 1fr; gap: 20px; }
+  @media (max-width: 750px)  { display: block; padding-top: 12px; padding-bottom: 48px; }
 }
 
 // ── Left sidebar ──────────────────────────────────────────────
@@ -710,6 +763,14 @@ body { background: $v-white; font-family: $v-font-sans; }
   padding: 0 14px;
   margin-bottom: 20px;
   font-family: $v-font-sans;
+
+  @media (max-width: 750px) {
+    height: 40px;
+    margin-bottom: 10px;
+    padding: 0 12px;
+
+    .pl__sort-wrap { display: none; }
+  }
 }
 
 .pl__toolbar-count {
@@ -722,15 +783,32 @@ body { background: $v-white; font-family: $v-font-sans; }
 // Mobile controls (shown ≤750px only) ─────────────────────────
 .pl__mobile-controls {
   display: none;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 14px;
 
-  @media (max-width: 750px) { display: flex; width: 100%; }
+  @media (max-width: 750px) {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+
+    .pl__sort-select-wrap {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+
+      select {
+        width: 100%;
+        height: 100%;
+        padding: 0 28px 0 12px !important;
+      }
+    }
+  }
 }
 
 .pl__mobile-btn {
   flex: 1;
-  height: 40px;
+  min-width: 0;
+  height: 42px;
   background: $v-white;
   border: 1px solid $v-border;
   font-family: $v-font-sans;
@@ -747,12 +825,17 @@ body { background: $v-white; font-family: $v-font-sans; }
   &:hover { background: $v-soft; }
 }
 
-// Override grid to 3 cols in the main area ────────────────────
-.pl__main .pl__grid {
-  grid-template-columns: repeat(3, 1fr) !important;
-  gap: 20px !important;
+// 4 cards per row inside shop main area on desktop ─────────────
+.pl__main {
+  min-width: 0;
+}
 
-  @media (max-width: 1050px) { grid-template-columns: repeat(2, 1fr) !important; }
+.pl__main .pl__grid {
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 16px !important;
+
+  @media (max-width: 1150px) { grid-template-columns: repeat(3, 1fr) !important; }
+  @media (max-width: 900px)  { grid-template-columns: repeat(2, 1fr) !important; gap: 14px !important; }
   @media (max-width: 500px)  { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
 }
 

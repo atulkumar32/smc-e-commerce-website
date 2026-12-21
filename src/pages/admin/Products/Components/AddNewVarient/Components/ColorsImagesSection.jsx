@@ -4,15 +4,21 @@ import {
   Plus,
   Trash2,
   UploadCloud,
-  Check,
   AlertCircle,
   X,
-  Star,
+  Crop,
+  ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { VARIANT_IMAGE_MAX } from '../AddNewVarientsData';
+import {
+  VARIANT_IMAGE_MAX,
+  VARIANT_IMAGE_MAX_SIZE_MB,
+  VARIANT_IMAGE_ACCEPT,
+  validateVariantImageFile,
+} from '../AddNewVarientsData';
 import { URL_GET_VARIANT_COLORS } from '../../../../../../Config/UrlsConfig';
 import SearchableDropdown from '../../../../../../components/SearchableDropdown';
+import ImageCropModal from '../../ImageCropModal/index.jsx';
 
 // ── Fetch colours from API ────────────────────────────────────────────────────
 function useVariantColors() {
@@ -53,24 +59,53 @@ function useVariantColors() {
   return { colors, loading, error };
 }
 
+function formatBytes(bytes) {
+  if (!bytes || isNaN(bytes)) return '';
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 // ── Single Color Row Component ───────────────────────────────────────────────
 function SingleColorRow({ colorItem, onUpdate, onRemove }) {
   const [drag, setDrag] = useState(false);
+  const [cropTarget, setCropTarget] = useState(null); // { index, src, name }
   const inputRef = useRef(null);
 
   const addImages = (files) => {
     const current = colorItem.images || [];
     const slotsLeft = VARIANT_IMAGE_MAX - current.length;
-    if (slotsLeft <= 0) return;
+    if (slotsLeft <= 0) {
+      toast.warning(`Maximum ${VARIANT_IMAGE_MAX} photos allowed per color.`);
+      return;
+    }
 
-    const newImgs = Array.from(files)
-      .slice(0, slotsLeft)
-      .map((file, idx) => ({
-        id: crypto.randomUUID(),
-        file,
-        preview: URL.createObjectURL(file),
-        isPrimary: current.length === 0 && idx === 0,
-      }));
+    const incoming = Array.from(files || []);
+    const validFiles = [];
+    for (const file of incoming) {
+      const errMsg = validateVariantImageFile(file);
+      if (errMsg) {
+        toast.error(errMsg, { autoClose: 3800 });
+        continue;
+      }
+      validFiles.push(file);
+      if (validFiles.length >= slotsLeft) break;
+    }
+
+    if (incoming.length > slotsLeft && validFiles.length === slotsLeft) {
+      toast.info(`Added ${slotsLeft} photo(s) to fill the ${VARIANT_IMAGE_MAX}-photo limit.`);
+    }
+
+    if (validFiles.length === 0) return;
+
+    const newImgs = validFiles.map((file, idx) => ({
+      id: crypto.randomUUID ? crypto.randomUUID() : `img-${Date.now()}-${idx}`,
+      file,
+      preview: URL.createObjectURL(file),
+      name: file.name,
+      size: file.size,
+      isExisting: false,
+      isPrimary: current.length === 0 && idx === 0,
+    }));
 
     onUpdate({ ...colorItem, images: [...current, ...newImgs] });
   };
@@ -85,8 +120,33 @@ function SingleColorRow({ colorItem, onUpdate, onRemove }) {
     const current = [...(colorItem.images || [])];
     const target = current[index];
     current.splice(index, 1);
-    current.unshift(target); // Move target to position 0 (Primary)
+    current.unshift(target);
     onUpdate({ ...colorItem, images: current });
+  };
+
+  const handleApplyCrop = (croppedFile, previewUrl) => {
+    if (cropTarget == null) return;
+    const current = [...(colorItem.images || [])];
+    const target = current[cropTarget.index];
+    if (!target) {
+      setCropTarget(null);
+      return;
+    }
+
+    current[cropTarget.index] = {
+      ...target,
+      file: croppedFile,
+      preview: previewUrl,
+      url: previewUrl,
+      name: croppedFile.name,
+      size: croppedFile.size,
+      isExisting: false,
+      cropped: true,
+    };
+
+    onUpdate({ ...colorItem, images: current });
+    setCropTarget(null);
+    toast.success('Photo cropped & updated!', { autoClose: 2200 });
   };
 
   const currentCount = colorItem.images?.length || 0;
@@ -105,6 +165,7 @@ function SingleColorRow({ colorItem, onUpdate, onRemove }) {
           <span className="count-pill">
             {currentCount} / {VARIANT_IMAGE_MAX} photos
           </span>
+          <span className="limit-pill">Max {VARIANT_IMAGE_MAX_SIZE_MB} MB</span>
         </div>
 
         <button
@@ -124,14 +185,17 @@ function SingleColorRow({ colorItem, onUpdate, onRemove }) {
           const isMain = i === 0;
 
           if (img) {
+            const imgSrc = img.preview || img.url || '';
+            const sizeLabel = img.file?.size ? formatBytes(img.file.size) : img.cropped ? 'Cropped' : '';
+
             return (
               <div
-                key={img.id}
+                key={img.id || i}
                 className={`apv__slot apv__slot--filled ${
                   isMain ? 'apv__slot--filled-main' : ''
                 }`}
               >
-                <img src={img.preview} alt="" />
+                <img src={imgSrc} alt={img.name || ''} />
 
                 {isMain ? (
                   <span className="main-badge">★ MAIN</span>
@@ -142,9 +206,27 @@ function SingleColorRow({ colorItem, onUpdate, onRemove }) {
                     onClick={() => setAsMain(i)}
                     title="Set as Main Primary Image"
                   >
-                    ★ Set Main
+                    ★ Main
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  className="btn-crop-img"
+                  onClick={() =>
+                    setCropTarget({
+                      index: i,
+                      src: imgSrc,
+                      name: img.name || `${colorItem.label || 'variant'}-${i + 1}.jpg`,
+                    })
+                  }
+                  title="Edit / Crop photo"
+                >
+                  <Crop size={12} />
+                  <span>Crop</span>
+                </button>
+
+                {sizeLabel && <span className="img-size-pill">{sizeLabel}</span>}
 
                 <button
                   type="button"
@@ -201,7 +283,7 @@ function SingleColorRow({ colorItem, onUpdate, onRemove }) {
           </span>
           <span className="dropzone-subtitle">
             Upload up to {VARIANT_IMAGE_MAX - currentCount} more photo
-            {VARIANT_IMAGE_MAX - currentCount > 1 ? 's' : ''} (JPG, PNG, WEBP)
+            {VARIANT_IMAGE_MAX - currentCount > 1 ? 's' : ''} (JPG, PNG, WEBP · Max {VARIANT_IMAGE_MAX_SIZE_MB} MB each · Crop ready)
           </span>
         </div>
       )}
@@ -210,19 +292,32 @@ function SingleColorRow({ colorItem, onUpdate, onRemove }) {
         ref={inputRef}
         type="file"
         multiple
-        accept="image/*"
+        accept={VARIANT_IMAGE_ACCEPT}
         style={{ display: 'none' }}
         onChange={(e) => {
           if (e.target.files) addImages(e.target.files);
           e.target.value = '';
         }}
       />
+
+      <ImageCropModal
+        open={Boolean(cropTarget)}
+        imageSrc={cropTarget?.src}
+        fileName={cropTarget?.name}
+        maxSizeMB={VARIANT_IMAGE_MAX_SIZE_MB}
+        onClose={() => setCropTarget(null)}
+        onApply={handleApplyCrop}
+      />
     </div>
   );
 }
 
 // ── Main Colors & Images Section Component ────────────────────────────────────
-export default function ColorsImagesSection({ selectedColors, onColorsChange }) {
+export default function ColorsImagesSection({
+  selectedColors,
+  onColorsChange,
+  isEditMode = false,
+}) {
   const { colors: colorOptions, loading: colorsLoading, error: colorsError } = useVariantColors();
   const [selectedColorId, setSelectedColorId] = useState('');
 
@@ -232,9 +327,21 @@ export default function ColorsImagesSection({ selectedColors, onColorsChange }) 
     const chosen = colorOptions.find((c) => String(c.id) === String(selectedColorId));
     if (!chosen) return;
 
-    const alreadyAdded = selectedColors.some((c) => String(c.id) === String(chosen.id));
+    const alreadyAdded = selectedColors.some(
+      (c) =>
+        String(c.id) === String(chosen.id) ||
+        String(c.label).toLowerCase() === String(chosen.label).toLowerCase()
+    );
     if (alreadyAdded) {
       toast.warning(`"${chosen.label}" is already added to this variant.`);
+      return;
+    }
+
+    if (isEditMode && selectedColors.length >= 1) {
+      // In edit mode keep existing photos when switching color swatch
+      const existingImgs = selectedColors[0]?.images || [];
+      onColorsChange([{ ...chosen, images: existingImgs }]);
+      setSelectedColorId('');
       return;
     }
 
@@ -261,7 +368,13 @@ export default function ColorsImagesSection({ selectedColors, onColorsChange }) 
           </span>
           <h4 className="card-title">Color Swatches &amp; Gallery</h4>
         </div>
-        <span className="card-tag">1 Main + 4 Angles</span>
+        <div className="apv__header-badges">
+          <span className="card-tag card-tag--upload-flag">
+            <ShieldCheck size={12} />
+            Max {VARIANT_IMAGE_MAX_SIZE_MB} MB / Photo
+          </span>
+          <span className="card-tag">1 Main + 4 Angles</span>
+        </div>
       </div>
 
       <div className="apv__card-body">
@@ -288,7 +401,7 @@ export default function ColorsImagesSection({ selectedColors, onColorsChange }) 
         <div className="apv__color-picker-bar">
           <div className="color-select-wrap">
             <SearchableDropdown
-              label="Select Color"
+              label={isEditMode ? 'Change Color Swatch' : 'Select Color'}
               options={colorOptions}
               value={selectedColorId}
               onChange={(e, val) => setSelectedColorId(val)}
@@ -308,7 +421,7 @@ export default function ColorsImagesSection({ selectedColors, onColorsChange }) 
             disabled={!selectedColorId || colorsLoading}
           >
             <Plus size={16} />
-            <span>Add Color</span>
+            <span>{isEditMode && selectedColors.length > 0 ? 'Set Color' : 'Add Color'}</span>
           </button>
         </div>
 
@@ -333,13 +446,13 @@ export default function ColorsImagesSection({ selectedColors, onColorsChange }) 
               No Colors Added Yet
             </span>
             <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-              Choose a colour from the dropdown above and click &quot;Add Color&quot; to begin uploading photos.
+              Choose a colour from the dropdown above and click &quot;Add Color&quot; to upload &amp; crop up to {VARIANT_IMAGE_MAX} photos (Max {VARIANT_IMAGE_MAX_SIZE_MB} MB each).
             </span>
           </div>
         ) : (
           selectedColors.map((colorItem, index) => (
             <SingleColorRow
-              key={colorItem.id ?? index}
+              key={colorItem.id ?? colorItem.label ?? index}
               colorItem={colorItem}
               onUpdate={(updated) => updateColor(index, updated)}
               onRemove={() => removeColor(index)}

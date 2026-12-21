@@ -260,7 +260,7 @@ export default function ProductList() {
   const {
     products, totalCount, visibleCount, hasMore,
     loadMore, activeCategory, activeCategoryName, changeCategory,
-    sortBy, changeSort, pageTitle, loading,
+    sortBy, changeSort, pageTitle, loading, apiError, retry,
   } = useProductFilter();
 
   // Client-side filter on top of API results
@@ -481,11 +481,17 @@ export default function ProductList() {
             <div className="pl__grid">
               <SkeletonCard count={12} />
             </div>
+          ) : apiError && filteredProducts.length === 0 ? (
+            <div className="pl__empty">
+              <h3>Unable to load products</h3>
+              <p>{apiError}</p>
+              <button onClick={retry} type="button">Retry</button>
+            </div>
           ) : filteredProducts.length === 0 ? (
             <div className="pl__empty">
               <h3>No products found</h3>
               <p>Try adjusting your filters or browse all products.</p>
-              <button onClick={handleReset}>View All Products</button>
+              <button onClick={handleReset} type="button">View All Products</button>
             </div>
           ) : (
             <div className="pl__grid" ref={gridRef}>

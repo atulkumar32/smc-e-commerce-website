@@ -7,6 +7,129 @@
   color: #0f172a;
   box-sizing: border-box;
 
+  .anp-status-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+
+    .strip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+
+      .pill-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      &.is-ready {
+        color: #047857;
+        .pill-dot {
+          background: #10b981;
+          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+      }
+
+      &.is-pending {
+        color: #b45309;
+        .pill-dot {
+          background: #f59e0b;
+          box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        }
+      }
+    }
+
+    .strip-hint {
+      font-size: 0.74rem;
+      color: #64748b;
+    }
+  }
+
+  .anp-plp-live-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.16s ease;
+
+    &.is-live {
+      border-color: #a7f3d0;
+      background: #ecfdf5;
+
+      .plp-live-icon {
+        background: #10b981;
+        color: #ffffff;
+      }
+
+      .plp-live-title {
+        color: #065f46;
+      }
+    }
+
+    &.is-hidden {
+      border-color: #e2e8f0;
+      background: #f8fafc;
+
+      .plp-live-icon {
+        background: #e2e8f0;
+        color: #475569;
+      }
+
+      .plp-live-title {
+        color: #1e293b;
+      }
+    }
+
+    .plp-live-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .plp-live-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .plp-live-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+
+      .plp-live-title {
+        font-size: 0.84rem;
+        font-weight: 700;
+      }
+
+      .plp-live-sub {
+        font-size: 0.71rem;
+        color: #64748b;
+      }
+    }
+  }
+
   // ── Main Two-Column Grid ─────────────────────────────────────
   .anp-grid {
     display: grid;

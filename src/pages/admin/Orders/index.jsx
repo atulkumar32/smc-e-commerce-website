@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   Tooltip,
@@ -22,24 +22,77 @@ import {
   X as CloseIcon,
   Calendar,
   User,
-  Phone,
-  Mail,
-  MapPin,
   CreditCard,
   ChevronLeft,
   ChevronRight,
   Bug,
   RotateCcw,
-  Sparkles,
-  DollarSign,
+  BellRing,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
-import { useOrders } from './OrderData';
+import {
+  useOrders,
+  normalizeStatus,
+  isOrderPaid,
+  isOrderPending,
+  isOrderAcceptedOrToPack,
+  isOrderDispatched,
+} from './OrderData';
 import { generateInvoiceAction, readyToDispatchAction } from '../../../Actions/OrderStatusAction';
 import OrderActionDialog from '../../../components/OrderActionDialog';
 
 import './style.scss';
+
+const PRINTED_STORAGE_KEY = 'smc_printed_order_invoices';
+
+function loadPrintedInvoices() {
+  try {
+    const raw = localStorage.getItem(PRINTED_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePrintedInvoice(key) {
+  if (!key) return {};
+  try {
+    const current = loadPrintedInvoices();
+    const updated = { ...current, [key]: true };
+    localStorage.setItem(PRINTED_STORAGE_KEY, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return {};
+  }
+}
+
+function checkInvoicePrinted(row, localMap) {
+  if (!row) return false;
+  const key = row.order_id || row.id;
+  const status = normalizeStatus(row.status);
+  return Boolean(
+    (key && localMap[key]) ||
+    row.invoice_printed === 1 ||
+    row.invoice_printed === '1' ||
+    row.invoice_printed === true ||
+    row.is_invoice_printed === 1 ||
+    row.is_invoice_printed === true ||
+    row.invoice_generated === 1 ||
+    row.invoice_generated === true ||
+    row.invoice_url ||
+    row.pdf_url ||
+    status === 'to_pack'
+  );
+}
+
+function notifyOrdersChanged() {
+  try {
+    window.dispatchEvent(new CustomEvent('admin:orders-updated'));
+  } catch {
+    // ignore
+  }
+}
 
 // ── Copy Pill Component ───────────────────────────────────────────────────────
 function CopyPill({ text, label = 'Copy' }) {
@@ -75,15 +128,18 @@ function OrderDetailsModal({
   onReject,
   onPrintLabel,
   onRTD,
+  onComplete,
   hasLabel,
 }) {
   if (!order) return null;
 
   const orderId = order.order_id || order.id || '—';
-  const status = (order.status || 'pending').toLowerCase();
-  const paymentStatus = (order.payment_status || 'pending').toLowerCase();
-  const isPending = status === 'pending' || status === 'confirmed';
-  const isToPack = status === 'to_pack' || status === 'accepted' || status === 'approved';
+  const status = normalizeStatus(order.status);
+  const paymentStatus = normalizeStatus(order.payment_status);
+
+  const pending = isOrderPending(order);
+  const acceptedOrPack = isOrderAcceptedOrToPack(order);
+  const dispatched = isOrderDispatched(order);
 
   const items = Array.isArray(order.items)
     ? order.items
@@ -193,7 +249,7 @@ function OrderDetailsModal({
               <div className="field-row">
                 <span className="label">Order Status:</span>
                 <span className="val" style={{ textTransform: 'uppercase', color: '#2563eb' }}>
-                  {status}
+                  {status.replace(/_/g, ' ')}
                 </span>
               </div>
               <div className="field-row" style={{ marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '8px' }}>
@@ -248,8 +304,8 @@ function OrderDetailsModal({
 
         {/* Footer with Contextual Actions */}
         <div className="modal-footer">
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {isPending && (
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {pending && (
               <>
                 <button
                   type="button"
@@ -272,7 +328,7 @@ function OrderDetailsModal({
                   }}
                 >
                   <CheckIcon size={16} />
-                  <span>Approve Order</span>
+                  <span>Accept Order</span>
                 </button>
 
                 <button
@@ -301,7 +357,7 @@ function OrderDetailsModal({
               </>
             )}
 
-            {isToPack && (
+            {acceptedOrPack && (
               <>
                 <button
                   type="button"
@@ -321,7 +377,7 @@ function OrderDetailsModal({
                   }}
                 >
                   <Printer size={16} />
-                  <span>Print Packing Label</span>
+                  <span>{hasLabel ? 'Reprint Invoice' : 'Print Invoice'}</span>
                 </button>
 
                 <button
@@ -344,12 +400,38 @@ function OrderDetailsModal({
                     alignItems: 'center',
                     gap: '6px',
                   }}
-                  title={!hasLabel ? 'Print label first' : ''}
+                  title={!hasLabel ? 'Print invoice first to enable Ready to Dispatch' : 'Mark Ready to Dispatch'}
                 >
                   <PackageCheck size={16} />
-                  <span>Ready to Dispatch</span>
+                  <span>Ready to Dispatch (RTD)</span>
                 </button>
               </>
+            )}
+
+            {dispatched && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onComplete(order);
+                }}
+                style={{
+                  background: '#059669',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '8px 16px',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <CheckCheck size={16} />
+                <span>Mark Completed</span>
+              </button>
             )}
           </div>
 
@@ -408,15 +490,26 @@ function OrdersPage() {
   const [searchInput, setSearchInput] = useState(filters.search || '');
   const [startDate, setStartDate] = useState(filters.startDate || '');
   const [endDate, setEndDate] = useState(filters.endDate || '');
-  const [labelPrinted, setLabelPrinted] = useState({});
+  const [labelPrinted, setLabelPrinted] = useState(() => loadPrintedInvoices());
+
+  // Keep synced when AdminHeader triggers refresh
+  useEffect(() => {
+    const syncHandler = () => refetch();
+    window.addEventListener('admin:orders-refresh-requested', syncHandler);
+    return () => window.removeEventListener('admin:orders-refresh-requested', syncHandler);
+  }, [refetch]);
 
   const activeCard = filters.card || '';
-  const activeStatus = filters.status || '';
+
+  const newPaidOrdersCount = useMemo(() => {
+    if (summary.upcoming > 0) return summary.upcoming;
+    return orders.filter((o) => isOrderPending(o) && isOrderPaid(o)).length;
+  }, [summary.upcoming, orders]);
 
   const handleCardClick = (cardValue) => {
     setFilters((prev) => ({
       ...prev,
-      card: prev.card === cardValue ? '' : cardValue,
+      card: cardValue === '' ? '' : prev.card === cardValue ? '' : cardValue,
     }));
     setPage(0);
   };
@@ -446,51 +539,60 @@ function OrdersPage() {
     setPage(0);
   };
 
-  const handleActionSuccess = (result, actionType) => {
-    toast.success(
-      `Order ${actionType === 'approved' ? 'approved' : 'rejected'} successfully!`
-    );
+  const handleActionSuccess = (_result, actionType) => {
+    if (actionType === 'approved') {
+      toast.success('Order accepted and moved to Accepted card!');
+    } else if (actionType === 'rejected') {
+      toast.success('Order rejected and moved to Cancelled card.');
+    } else if (actionType === 'completed') {
+      toast.success('Order marked as Completed!');
+    }
+    notifyOrdersChanged();
     refetch();
   };
 
   const handlePrintLabel = async (row) => {
+    const key = row.order_id || row.id;
     try {
-      toast.info('Generating shipping label / invoice…');
-      const result = await generateInvoiceAction(row.order_id);
+      toast.info('Generating invoice / packing label…');
+      const result = await generateInvoiceAction(row.order_id, row.id);
       if (result?.pdf_url) {
         const link = document.createElement('a');
         link.href = result.pdf_url;
         link.target = '_blank';
-        link.download = result.filename || `label_${row.order_id}.pdf`;
+        link.rel = 'noopener noreferrer';
+        link.download = result.filename || `invoice_${row.order_id}.pdf`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-
-        setLabelPrinted((prev) => ({ ...prev, [row.order_id || row.id]: true }));
-        toast.success('Label generated! Order is ready for dispatch.');
       }
+
+      const updated = savePrintedInvoice(key);
+      setLabelPrinted(updated);
+      toast.success('Invoice printed! Ready to Dispatch (RTD) is now unlocked.');
+      notifyOrdersChanged();
+      refetch();
     } catch (err) {
-      toast.error(err.message || 'Failed to generate label');
+      toast.error(err.message || 'Failed to generate invoice');
     }
   };
 
   const handleRTD = async (row) => {
     try {
-      toast.info('Marking order as Ready to Dispatch…');
+      toast.info('Marking order as Ready to Dispatch (RTD)…');
       await readyToDispatchAction({
         order_id: row.order_id,
         id: row.id,
-        admin_id: '',
-        admin_name: '',
       });
-      toast.success(`Order #${row.order_id} marked as Ready to Dispatch!`);
+      toast.success(`Order #${row.order_id} is now Ready to Dispatch!`);
+      notifyOrdersChanged();
       refetch();
     } catch (err) {
       toast.error(err.message || 'Failed to mark as Ready to Dispatch');
     }
   };
 
-  // 6 KPI Metric Cards Configuration
+  // 6 KPI Metric Cards Configuration (Default selected: Total Orders)
   const CARD_CONFIG = [
     {
       label: 'Total Orders',
@@ -517,7 +619,7 @@ function OrdersPage() {
       key: 'to_pack',
     },
     {
-      label: 'In Transit',
+      label: 'In Transit / RTD',
       value: 'in_transit',
       color: '#7c3aed',
       bg: '#f5f3ff',
@@ -542,6 +644,9 @@ function OrdersPage() {
     },
   ];
 
+  const activeCardObj =
+    CARD_CONFIG.find((c) => c.value === activeCard) || CARD_CONFIG[0];
+
   const hasAnyFilter = Boolean(
     filters.search || filters.startDate || filters.endDate || filters.card || filters.status
   );
@@ -558,14 +663,14 @@ function OrdersPage() {
           <span className="page-badge">Fulfillment Center</span>
           <h2 className="page-title">Customer Orders Management</h2>
           <p className="page-subtitle">
-            Track real-time orders, manage fulfillment stages, and generate packing labels
+            Accept new paid orders, print invoices, dispatch RTD shipments, and track completions
           </p>
         </div>
 
         <div className="header-actions">
           {totalRecords > 0 && (
             <div className="total-pill">
-              <span>Total:</span>
+              <span>{activeCardObj.label}:</span>
               <strong>{totalRecords.toLocaleString('en-IN')}</strong>
             </div>
           )}
@@ -593,6 +698,30 @@ function OrdersPage() {
         </div>
       </div>
 
+      {/* ── New Paid Orders Notification Alert Strip ── */}
+      {newPaidOrdersCount > 0 && (
+        <div className="admin-orders-page__new-order-banner" role="status">
+          <div className="banner-left">
+            <span className="banner-icon">
+              <BellRing size={16} />
+            </span>
+            <div className="banner-text">
+              <strong>{newPaidOrdersCount} New Paid Order{newPaidOrdersCount > 1 ? 's' : ''} Received</strong>
+              <span> — Review order details and Accept or Reject to begin fulfillment.</span>
+            </div>
+          </div>
+          {activeCard !== '' && (
+            <button
+              type="button"
+              className="banner-action-btn"
+              onClick={() => handleCardClick('')}
+            >
+              Show in Total Orders
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ── 6-Card Metric Status Filter Strip ── */}
       <div className="admin-orders-page__kpi-strip">
         {CARD_CONFIG.map(({ label, value, color, bg, icon: Icon, key }) => {
@@ -607,6 +736,14 @@ function OrdersPage() {
               }`}
               style={{ '--kpi-color': color, '--kpi-bg': bg }}
               onClick={() => handleCardClick(value)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleCardClick(value);
+                }
+              }}
             >
               <div className="kpi-icon-wrap">
                 <Icon />
@@ -742,7 +879,7 @@ function OrdersPage() {
           }}
         >
           <div style={{ color: '#58a6ff', fontWeight: 700, marginBottom: '8px' }}>
-            🐛 Raw API Debug Data
+            Raw API Debug Data
           </div>
           <pre
             style={{
@@ -807,11 +944,11 @@ function OrdersPage() {
             <ShoppingBag size={26} />
           </div>
           <h4 style={{ margin: 0, color: '#1e293b', fontSize: '1rem' }}>
-            No Orders Found
+            No Orders in {activeCardObj.label}
           </h4>
           <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748b', maxWidth: 360 }}>
             {hasAnyFilter
-              ? 'No orders match your current filter criteria. Try clearing search filters.'
+              ? 'No orders match your current filter criteria. Try resetting filters or switching cards.'
               : 'There are currently no customer orders in the system.'}
           </p>
           {hasAnyFilter && (
@@ -830,7 +967,7 @@ function OrdersPage() {
                 cursor: 'pointer',
               }}
             >
-              Clear All Filters
+              Show Total Orders
             </button>
           )}
         </div>
@@ -841,7 +978,7 @@ function OrdersPage() {
         <div className="admin-orders-page__table-card">
           <div className="admin-orders-page__table-header-strip">
             <h3 className="table-title">
-              <span>Orders Directory</span>
+              <span>{activeCardObj.label} Directory</span>
               <span className="count-badge">
                 {orders.length} {orders.length === 1 ? 'order' : 'orders'} shown
               </span>
@@ -866,17 +1003,17 @@ function OrdersPage() {
                   const orderId = row.order_id || row.id || '—';
                   const custName = row.customer_name || row.name || 'Customer';
                   const custPhone = row.customer_phone || row.phone || '';
-                  const status = (row.status || 'pending').toLowerCase();
+                  const status = normalizeStatus(row.status);
                   const payMethod = row.payment_method || 'Online';
-                  const payStatus = (row.payment_status || 'pending').toLowerCase();
+                  const payStatus = normalizeStatus(row.payment_status);
                   const total = parseFloat(row.total_amount || 0);
 
-                  const isPending = status === 'pending' || status === 'confirmed';
-                  const isApproved = status === 'approved' || status === 'accepted';
-                  const isToPack = status === 'to_pack' || isApproved;
-                  const hasLabel = Boolean(labelPrinted[row.order_id || row.id]);
+                  const pending = isOrderPending(row);
+                  const paid = isOrderPaid(row);
+                  const acceptedOrPack = isOrderAcceptedOrToPack(row);
+                  const dispatched = isOrderDispatched(row);
+                  const hasLabel = checkInvoicePrinted(row, labelPrinted);
 
-                  // Customer avatar initials
                   const initials = custName
                     .split(' ')
                     .map((n) => n[0])
@@ -888,7 +1025,12 @@ function OrdersPage() {
                     <tr key={orderId + i}>
                       {/* Order ID */}
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <CopyPill text={orderId} label="Order ID" />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <CopyPill text={orderId} label="Order ID" />
+                          {pending && paid && (
+                            <span className="new-paid-badge">NEW PAID</span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Customer Info */}
@@ -908,7 +1050,7 @@ function OrdersPage() {
                           <span className="pay-method">{payMethod}</span>
                           <span
                             className={`pay-status-pill ${
-                              payStatus === 'completed' || payStatus === 'paid'
+                              paid
                                 ? 'pay-status-pill--paid'
                                 : payStatus === 'failed'
                                 ? 'pay-status-pill--failed'
@@ -929,10 +1071,15 @@ function OrdersPage() {
 
                       {/* Fulfillment Status */}
                       <td>
-                        <span className={`status-badge status-badge--${status}`}>
-                          <span className="status-dot" />
-                          <span>{status.toUpperCase()}</span>
-                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <span className={`status-badge status-badge--${status}`}>
+                            <span className="status-dot" />
+                            <span>{status.replace(/_/g, ' ').toUpperCase()}</span>
+                          </span>
+                          {acceptedOrPack && hasLabel && (
+                            <span className="invoice-ready-hint">Invoice Printed • RTD Ready</span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Order Date */}
@@ -949,7 +1096,7 @@ function OrdersPage() {
                       {/* Actions */}
                       <td>
                         <div className="row-actions">
-                          {/* View Details */}
+                          {/* Step 2: View Order Details */}
                           <Tooltip title="View Order Details" arrow>
                             <button
                               type="button"
@@ -960,10 +1107,10 @@ function OrdersPage() {
                             </button>
                           </Tooltip>
 
-                          {/* Quick Approve / Reject for Pending */}
-                          {isPending && (
+                          {/* Step 2: Accept or Reject for New / Pending Orders */}
+                          {pending && (
                             <>
-                              <Tooltip title="Approve Order" arrow>
+                              <Tooltip title="Accept Order" arrow>
                                 <button
                                   type="button"
                                   className="btn-action-icon btn-action-icon--success"
@@ -979,7 +1126,7 @@ function OrdersPage() {
                                 </button>
                               </Tooltip>
 
-                              <Tooltip title="Reject Order" arrow>
+                              <Tooltip title="Reject Order (Moves to Cancelled)" arrow>
                                 <button
                                   type="button"
                                   className="btn-action-icon btn-action-icon--danger"
@@ -997,10 +1144,10 @@ function OrdersPage() {
                             </>
                           )}
 
-                          {/* Print Label & RTD for To Pack */}
-                          {isToPack && (
+                          {/* Step 3 & 4: Print Invoice & Ready to Dispatch (RTD) */}
+                          {acceptedOrPack && (
                             <>
-                              <Tooltip title="Print Packing Label / Invoice" arrow>
+                              <Tooltip title={hasLabel ? 'Reprint Invoice' : 'Print Invoice (Unlocks RTD)'} arrow>
                                 <button
                                   type="button"
                                   className="btn-action-icon btn-action-icon--print"
@@ -1013,20 +1160,15 @@ function OrdersPage() {
                               <Tooltip
                                 title={
                                   hasLabel
-                                    ? 'Mark Ready to Dispatch'
-                                    : 'Print label first to enable dispatch'
+                                    ? 'Mark Ready to Dispatch (RTD)'
+                                    : 'Print invoice first to enable RTD'
                                 }
                                 arrow
                               >
                                 <button
                                   type="button"
-                                  className="btn-action-icon"
-                                  style={{
-                                    color: hasLabel ? '#7c3aed' : '#cbd5e1',
-                                    borderColor: hasLabel ? '#ddd6fe' : '#e2e8f0',
-                                    background: hasLabel ? '#f5f3ff' : '#ffffff',
-                                    cursor: hasLabel ? 'pointer' : 'not-allowed',
-                                  }}
+                                  className={`btn-action-icon ${hasLabel ? 'btn-action-icon--rtd' : 'btn-action-icon--disabled'}`}
+                                  disabled={!hasLabel}
                                   onClick={() => {
                                     if (hasLabel) handleRTD(row);
                                   }}
@@ -1035,6 +1177,25 @@ function OrdersPage() {
                                 </button>
                               </Tooltip>
                             </>
+                          )}
+
+                          {/* Step 5: Mark Completed (Moves to Completed Card) */}
+                          {dispatched && (
+                            <Tooltip title="Mark Order Completed" arrow>
+                              <button
+                                type="button"
+                                className="btn-action-icon btn-action-icon--success"
+                                onClick={() =>
+                                  setActionDialog({
+                                    open: true,
+                                    row,
+                                    actionType: 'completed',
+                                  })
+                                }
+                              >
+                                <CheckCheck size={15} />
+                              </button>
+                            </Tooltip>
                           )}
                         </div>
                       </td>
@@ -1049,7 +1210,7 @@ function OrdersPage() {
           <div className="admin-orders-page__pagination">
             <div className="pagination-info">
               Showing <strong>{fromRecord}</strong>–<strong>{toRecord}</strong> of{' '}
-              <strong>{totalRecords}</strong> total orders
+              <strong>{totalRecords}</strong> orders
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -1140,11 +1301,18 @@ function OrdersPage() {
           }
           onPrintLabel={handlePrintLabel}
           onRTD={handleRTD}
-          hasLabel={Boolean(labelPrinted[detailsModal.order?.order_id || detailsModal.order?.id])}
+          onComplete={(row) =>
+            setActionDialog({
+              open: true,
+              row,
+              actionType: 'completed',
+            })
+          }
+          hasLabel={checkInvoicePrinted(detailsModal.order, labelPrinted)}
         />
       )}
 
-      {/* ── Approve / Reject Confirmation Dialog ── */}
+      {/* ── Approve / Reject / Complete Confirmation Dialog ── */}
       {actionDialog.open && (
         <OrderActionDialog
           open={actionDialog.open}
@@ -1152,10 +1320,15 @@ function OrdersPage() {
           onSuccess={handleActionSuccess}
           actionType={actionDialog.actionType}
           row={actionDialog.row}
-          idField="order_id"
-          statusField="order_status"
+          statusField="status"
           source="order"
-          title={actionDialog.actionType === 'approved' ? 'Approve Customer Order' : 'Reject Customer Order'}
+          title={
+            actionDialog.actionType === 'approved'
+              ? 'Accept Customer Order'
+              : actionDialog.actionType === 'completed'
+              ? 'Complete Customer Order'
+              : 'Reject Customer Order'
+          }
         />
       )}
     </div>

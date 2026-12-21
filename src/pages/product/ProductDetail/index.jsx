@@ -328,63 +328,50 @@ function ProductDetail() {
           {/* pd__layout is position:relative so the zoom portal can anchor to it */}
           <div className="pd__layout">
 
-            {/* ── LEFT: sticky image mosaic ── */}
+            {/* ── LEFT: sticky 2×2 image mosaic (each image always 1/4 quadrant size) ── */}
             <div className="pd__left">
-              <div className="pd__mosaic">
+              <div className={`pd__mosaic${displayGallery.length === 1 ? ' pd__mosaic--single' : ''}`}>
                 {displayGallery.length > 0 ? (
-                  displayGallery.map((src, i) => {
-                    const isSpan2 = displayGallery.length === 1 || (displayGallery.length === 3 && i === 0);
-                    return (
-                      <div
-                        key={`${selectedVariant?.variantId ?? 'base'}-${i}`}
-                        className={`pd__mosaic-cell${isSpan2 ? ' pd__mosaic-cell--span-2' : ''}`}
-                      >
-                        <ZoomThumb
-                          src={src}
-                          alt={`${toTitleCase(product.name)} ${i + 1}`}
-                          cellIndex={i}
-                          onHover={setZoomData}
-                          onLeave={() => setZoomData(null)}
-                          onOpenLightbox={() => setLightbox({ index: i })}
+                  displayGallery.map((src, i) => (
+                    <div
+                      key={`${selectedVariant?.variantId ?? 'base'}-${i}`}
+                      className="pd__mosaic-cell"
+                    >
+                      <ZoomThumb
+                        src={src}
+                        alt={`${toTitleCase(product.name)} ${i + 1}`}
+                        cellIndex={i}
+                        onHover={setZoomData}
+                        onLeave={() => setZoomData(null)}
+                        onOpenLightbox={() => setLightbox({ index: i })}
+                      />
+                      <span className="pd__mosaic-zoom-hint" aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                          <circle cx="11" cy="11" r="8" />
+                          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                      </span>
+                      {/* Lens square on the hovered thumb */}
+                      {zoomData?.cellIndex === i && (
+                        <div
+                          className="pd__lens"
+                          style={{
+                            width: `${zoomData.lensW}px`,
+                            height: `${zoomData.lensH}px`,
+                            left: `${zoomData.lx}px`,
+                            top: `${zoomData.ly}px`,
+                          }}
+                          aria-hidden="true"
                         />
-                        {/* Lens square on the hovered thumb */}
-                        {zoomData?.cellIndex === i && (
-                          <div
-                            className="pd__lens"
-                            style={{
-                              width: `${zoomData.lensW}px`,
-                              height: `${zoomData.lensH}px`,
-                              left: `${zoomData.lx}px`,
-                              top: `${zoomData.ly}px`,
-                            }}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
-                    );
-                  })
+                      )}
+                    </div>
+                  ))
                 ) : (
-                  <div
-                    className="pd__mosaic-cell pd__mosaic-cell--span-2"
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: 360,
-                      background: '#f8fafc',
-                      color: '#64748b',
-                      gap: 10,
-                      border: '1px dashed #cbd5e1',
-                      borderRadius: 12,
-                    }}
-                  >
+                  <div className="pd__mosaic-empty">
                     <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
                       <path d="M6 8h12l-1 13H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>
                     </svg>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
-                      No product images uploaded yet
-                    </span>
+                    <span>No product images uploaded yet</span>
                   </div>
                 )}
               </div>
@@ -418,10 +405,33 @@ function ProductDetail() {
               </div>
             )}
 
-            {/* ── RIGHT: info   panel — matches reference screenshot ── */}
+            {/* ── RIGHT: info panel ── */}
             <div className="pd__right">
 
-              {/* Title: Brand bold + enriched product name (same pattern as PLP) */}
+              {/* Top Eyebrow Bar: Brand + Category + Wishlist toggle */}
+              <div className="pd__top-bar">
+                <div className="pd__eyebrow-group">
+                  {product.brand && <span className="pd__brand-pill">{product.brand}</span>}
+                  {product.categoryName && <span className="pd__cat-pill">{product.categoryName}</span>}
+                  {displayStock > 0 && displayStock <= 5 && (
+                    <span className="pd__low-stock-pill">Only {displayStock} left</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={`pd__wishlist-btn${wished ? ' is-wished' : ''}`}
+                  onClick={handleWishlist}
+                  aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
+                  aria-pressed={wished}
+                  title={wished ? 'Saved in Wishlist' : 'Add to Wishlist'}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill={wished ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Title: enriched product name */}
               {(() => {
                 const baseName = toTitleCase(product.name);
                 const parts = [
@@ -433,12 +443,10 @@ function ProductDetail() {
                 const enriched = parts.length > 0 ? `${baseName} – ${parts.join(', ')}` : baseName;
                 return (
                   <h1 className="pd__title">
-                  
                     {enriched}
                   </h1>
                 );
               })()}
-              {/* {product.brand && <p className="pd__brand-sub">{product.brand}</p>} */}
 
               {/* Rating row — click count to open reviews modal */}
               <div className="pd__rating-row">
@@ -464,11 +472,14 @@ function ProductDetail() {
               <hr className="pd__divider" />
 
               {/* Pricing: discount% + MRP + big price */}
-              <div className="pd__price-row">
-                <span className="pd__price">{fmt(displayPrice)}</span>
-                {discountPct > 0 && <span className="pd__off">{discountPct}% off</span>}
-                {showMRP && <span className="pd__mrp">{fmt(displayMRP)}</span>}
-                {displayStock === 0 && <span className="pd__oos">Out of stock</span>}
+              <div className="pd__price-block">
+                <div className="pd__price-row">
+                  <span className="pd__price">{fmt(displayPrice)}</span>
+                  {showMRP && <span className="pd__mrp">{fmt(displayMRP)}</span>}
+                  {discountPct > 0 && <span className="pd__off">{discountPct}% OFF</span>}
+                  {displayStock === 0 && <span className="pd__oos">Out of stock</span>}
+                </div>
+                <p className="pd__tax-note">Inclusive of all taxes • Free shipping above ₹499</p>
               </div>
 
               {/* COLOR selector — variant image thumbnails, active border */}

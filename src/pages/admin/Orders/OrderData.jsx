@@ -1,19 +1,80 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Chip, Typography, Box } from '@mui/material';
 import { GetAllOrderDetailsAction } from '../../../Actions/GetAdminOrderDetailsActions';
 
-// ── Status colour map ─────────────────────────────────────────────────────────
-export const statusColor = {
-  pending:    'warning',
-  processing: 'info',
-  shipped:    'info',
-  delivered:  'success',
-  completed:  'success',
-  cancelled:  'error',
-  failed:     'error',
-};
+// ── Order Lifecycle Status Helpers ────────────────────────────────────────────
+export const PENDING_STATUSES = new Set([
+  'pending',
+  'confirmed',
+  'new',
+  'placed',
+  'paid',
+  'upcoming',
+  'order_placed',
+]);
 
-// ── Custom hook ───────────────────────────────────────────────────────────────
+export const ACCEPTED_OR_PACK_STATUSES = new Set([
+  'approved',
+  'accepted',
+  'to_pack',
+]);
+
+export const DISPATCHED_STATUSES = new Set([
+  'ready_to_dispatch',
+  'rtd',
+  'in_transit',
+  'shipped',
+  'dispatched',
+]);
+
+export const COMPLETED_STATUSES = new Set([
+  'completed',
+  'delivered',
+]);
+
+export const CANCELLED_STATUSES = new Set([
+  'cancelled',
+  'canceled',
+  'rejected',
+  'failed',
+]);
+
+export const PAID_PAYMENT_STATUSES = new Set([
+  'paid',
+  'completed',
+  'success',
+  'captured',
+]);
+
+export function normalizeStatus(status) {
+  return String(status || 'pending').toLowerCase().trim();
+}
+
+export function isOrderPaid(row) {
+  const ps = normalizeStatus(row?.payment_status);
+  return PAID_PAYMENT_STATUSES.has(ps);
+}
+
+export function isOrderPending(row) {
+  return PENDING_STATUSES.has(normalizeStatus(row?.status));
+}
+
+export function isOrderAcceptedOrToPack(row) {
+  return ACCEPTED_OR_PACK_STATUSES.has(normalizeStatus(row?.status));
+}
+
+export function isOrderDispatched(row) {
+  return DISPATCHED_STATUSES.has(normalizeStatus(row?.status));
+}
+
+export function isOrderCompleted(row) {
+  return COMPLETED_STATUSES.has(normalizeStatus(row?.status));
+}
+
+export function isOrderCancelled(row) {
+  return CANCELLED_STATUSES.has(normalizeStatus(row?.status));
+}
+
+// ── Custom Hook: Admin Orders Management ─────────────────────────────────────
 export const useOrders = () => {
   const [orders,       setOrders]       = useState([]);
   const [loading,      setLoading]      = useState(true);
@@ -25,7 +86,7 @@ export const useOrders = () => {
   const [rowsPerPage,  setRowsPerPage]  = useState(10);
   const [totalRecords, setTotalRecords] = useState(0);
 
-  // Summary counts (from API response)
+  // Summary counts (preserved accurately across card filters)
   const [summary, setSummary] = useState({
     total_orders: 0,
     accepted:     0,
@@ -36,13 +97,13 @@ export const useOrders = () => {
     cancelled:    0,
   });
 
-  // Filters — card for summary card clicks, status for status filter
+  // Filters — default card '' selects Total Orders
   const [filters, setFilters] = useState({
     search:    '',
     startDate: '',
     endDate:   '',
-    card:      '',    // card param: accepted | upcoming | cancelled | to_pack | in_transit | completed
-    status:    '',    // status param: optional separate filter
+    card:      '',    // '' = Total Orders | accepted | to_pack | in_transit | completed | cancelled
+    status:    '',
   });
 
   const fetchOrders = useCallback(async () => {
@@ -50,7 +111,7 @@ export const useOrders = () => {
     setError('');
     try {
       const params = {
-        page:      page + 1,          // API is 1-indexed
+        page:      page + 1,
         limit:     rowsPerPage,
         card:      filters.card      || undefined,
         status:    filters.status    || undefined,
@@ -64,18 +125,45 @@ export const useOrders = () => {
 
       if (res?.status === true && res?.data) {
         const d = res.data;
-        setOrders(Array.isArray(d.orders) ? d.orders : []);
-        setTotalRecords(Number(d.total_records || 0));
+        const list = Array.isArray(d.orders) ? d.orders : [];
+        const filteredTotal = Number(d.total_records ?? list.length ?? 0);
+        const isUnfilteredAll =
+          !filters.card &&
+          !filters.status &&
+          !filters.search &&
+          !filters.startDate &&
+          !filters.endDate;
 
-        // Update summary counts from every response (they are always returned)
-        setSummary({
-          total_orders: Number(d.total_records || 0),
-          accepted:     Number(d.accepted      || 0),
-          to_pack:      Number(d.to_pack        || 0),
-          in_transit:   Number(d.in_transit     || 0),
-          completed:    Number(d.completed      || 0),
-          upcoming:     Number(d.upcoming       || 0),
-          cancelled:    Number(d.cancelled      || 0),
+        setOrders(list);
+        setTotalRecords(filteredTotal);
+
+        setSummary((prev) => {
+          const explicitTotal =
+            d.total_orders ?? d.all_orders ?? d.total_all ?? d.overall_total;
+          const computedSum =
+            Number(d.upcoming || 0) +
+            Number(d.accepted || 0) +
+            Number(d.to_pack || 0) +
+            Number(d.in_transit || 0) +
+            Number(d.completed || 0) +
+            Number(d.cancelled || 0);
+
+          const nextTotalOrders =
+            explicitTotal !== undefined
+              ? Number(explicitTotal)
+              : isUnfilteredAll
+              ? filteredTotal
+              : prev.total_orders || computedSum || filteredTotal;
+
+          return {
+            total_orders: nextTotalOrders,
+            accepted:     Number(d.accepted   ?? 0),
+            to_pack:      Number(d.to_pack    ?? 0),
+            in_transit:   Number(d.in_transit ?? 0),
+            completed:    Number(d.completed  ?? 0),
+            upcoming:     Number(d.upcoming   ?? 0),
+            cancelled:    Number(d.cancelled  ?? 0),
+          };
         });
       } else {
         setOrders([]);
@@ -91,90 +179,23 @@ export const useOrders = () => {
     }
   }, [page, rowsPerPage, filters]);
 
-  useEffect(() => { fetchOrders(); }, [fetchOrders]);
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
 
   return {
-    orders, loading, error, rawResponse,
-    page, setPage,
-    rowsPerPage, setRowsPerPage,
+    orders,
+    loading,
+    error,
+    rawResponse,
+    page,
+    setPage,
+    rowsPerPage,
+    setRowsPerPage,
     totalRecords,
     summary,
-    filters, setFilters,
+    filters,
+    setFilters,
     refetch: fetchOrders,
   };
 };
-
-// ── Table columns ─────────────────────────────────────────────────────────────
-export const ORDER_COLUMNS = [
-  {
-    id: 'order_id',
-    label: 'Order ID',
-    render: (row) => (
-      <Typography variant="body2" fontWeight={600} sx={{ fontFamily: 'monospace' }}>
-        {row.order_id || row.id || '—'}
-      </Typography>
-    ),
-  },
-  {
-    id: 'customer_name',
-    label: 'Customer',
-    render: (row) => (
-      <Box>
-        <Typography variant="body2" fontWeight={500}>{row.customer_name || '—'}</Typography>
-        {(row.customer_phone || row.phone) && (
-          <Typography variant="caption" color="text.secondary">
-            {row.customer_phone || row.phone}
-          </Typography>
-        )}
-      </Box>
-    ),
-  },
-  {
-    id: 'payment_method',
-    label: 'Payment',
-    render: (row) => (
-      <Chip label={row.payment_method || '—'} size="small"
-        variant="outlined" sx={{ fontSize: '0.7rem' }} />
-    ),
-  },
-  {
-    id: 'total_amount',
-    label: 'Total',
-    render: (row) => (
-      <Typography fontWeight={600} color="primary" variant="body2">
-        ₹{parseFloat(row.total_amount || 0).toLocaleString('en-IN')}
-      </Typography>
-    ),
-  },
-  {
-    id: 'status',
-    label: 'Order Status',
-    render: (row) => {
-      const s = (  row.status || 'pending').toLowerCase();
-      return <Chip label={s.toUpperCase()} size="small" color={statusColor[s] || 'default'} />;
-    },
-  },
-  {
-    id: 'payment_status',
-    label: 'Payment Status',
-    render: (row) => {
-      const s = (row.payment_status || 'pending').toLowerCase();
-      return (
-        <Chip label={s.toUpperCase()} size="small" variant="outlined"
-          color={s === 'completed' || s === 'paid' ? 'success' : 'warning'} />
-      );
-    },
-  },
-  {
-    id: 'created_at',
-    label: 'Date',
-    render: (row) => {
-      if (!row.created_at) return '—';
-      try {
-        return new Date(row.created_at).toLocaleDateString('en-IN', {
-          day: '2-digit', month: 'short', year: 'numeric',
-        });
-      } catch { return row.created_at; }
-    },
-  },
-];

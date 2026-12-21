@@ -12,6 +12,7 @@ import {
   Check,
   Save,
   Info,
+  Globe,
 } from 'lucide-react';
 import CommonDropdown from '../../../../../components/CommonDropdown';
 import SearchableDropdown from '../../../../../components/SearchableDropdown';
@@ -54,6 +55,20 @@ function AddNewProduct({ editingProduct = null, onSuccess, onCancel }) {
     handleChange, handleCategoryChange, setFieldValue, submitProduct,
   } = useAddNewProduct({ editingProduct, onSuccess });
 
+  const isRequiredComplete = Boolean(
+    String(form.productName || '').trim() &&
+    String(form.brand || '').trim() &&
+    String(form.categoryId || '').trim()
+  );
+
+  const isPlpLive = Boolean(form.isLive && form.isPublished && form.isVisibleOnWebsite);
+
+  const handleToggleMasterPlpLive = (nextVal) => {
+    setFieldValue('isLive', nextVal);
+    setFieldValue('isPublished', nextVal);
+    setFieldValue('isVisibleOnWebsite', nextVal);
+  };
+
   // Feature selection helper
   const toggleFeature = (feat) => {
     const cur = Array.isArray(form.features) ? form.features : [];
@@ -63,6 +78,18 @@ function AddNewProduct({ editingProduct = null, onSuccess, onCancel }) {
 
   return (
     <div className="add-new-product-modal">
+      <div className="anp-status-strip">
+        <div className={`strip-pill ${isRequiredComplete ? 'is-ready' : 'is-pending'}`}>
+          <span className="pill-dot" />
+          <span>
+            {isRequiredComplete
+              ? 'Required master fields complete'
+              : 'Complete Product Name, Brand & Category (*) to publish'}
+          </span>
+        </div>
+        <span className="strip-hint">GST defaults to 18% · Variants handle color &amp; max 20 MB photos</span>
+      </div>
+
       {submitError && (
         <Alert severity="error" sx={{ mb: 2.5, borderRadius: '10px' }}>
           {submitError}
@@ -299,7 +326,7 @@ function AddNewProduct({ editingProduct = null, onSuccess, onCancel }) {
             <div className="anp-card__body">
               <div className="anp-field-row anp-field-row--full">
                 <TextField
-                  label="Short Description"
+                  label={`Short Description (${(form.shortDescription || '').length}/240)`}
                   fullWidth
                   multiline
                   rows={2}
@@ -311,7 +338,7 @@ function AddNewProduct({ editingProduct = null, onSuccess, onCancel }) {
               </div>
               <div className="anp-field-row anp-field-row--full" style={{ marginTop: 14 }}>
                 <TextField
-                  label="Full Description"
+                  label={`Full Description (${(form.fullDescription || '').length} chars)`}
                   fullWidth
                   multiline
                   rows={4}
@@ -329,6 +356,36 @@ function AddNewProduct({ editingProduct = null, onSuccess, onCancel }) {
 
         {/* ── Sidebar Column (Features & Visibility) ── */}
         <div className="anp-col-side">
+          {/* Quick Live on PLP Master Toggle Card */}
+          <div
+            className={`anp-plp-live-card ${isPlpLive ? 'is-live' : 'is-hidden'}`}
+            onClick={() => handleToggleMasterPlpLive(!isPlpLive)}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="plp-live-left">
+              <span className="plp-live-icon">
+                <Globe size={17} />
+              </span>
+              <div className="plp-live-text">
+                <span className="plp-live-title">
+                  {isPlpLive ? 'Live on Storefront PLP' : 'Deactivated (Hidden from PLP)'}
+                </span>
+                <span className="plp-live-sub">
+                  {isPlpLive
+                    ? 'Visible in website catalog & search listings'
+                    : 'Only visible in admin; hidden from shoppers'}
+                </span>
+              </div>
+            </div>
+            <Switch
+              size="small"
+              checked={isPlpLive}
+              onChange={(e) => handleToggleMasterPlpLive(e.target.checked)}
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+
           {/* Features Checklist */}
           <div className="anp-card">
             <div className="anp-card__header">

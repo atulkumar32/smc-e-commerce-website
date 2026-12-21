@@ -24,7 +24,7 @@ export default function PaymentLoadingPage() {
     searchParams.get('merchantOrderId') ||
     sessionStorage.getItem('smc_pay_order_id') ||
     '';
-    const UserId = searchParams.get["UserId"];
+  const UserId = searchParams.get('UserId') || searchParams.get('user_id') || '';
 
   const addLog = (msg) => {
     const ts = new Date().toLocaleTimeString();

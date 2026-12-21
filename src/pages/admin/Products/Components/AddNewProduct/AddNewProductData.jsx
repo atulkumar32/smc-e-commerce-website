@@ -134,11 +134,11 @@ export const DEFAULT_GST = '18';
 
 export const PRODUCT_IMAGE_MIN = 1;
 export const PRODUCT_IMAGE_MAX = 5;
-export const MAX_IMAGE_SIZE_MB = 5;
+export const MAX_IMAGE_SIZE_MB = 20;
 export const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
-export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png'];
-export const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png'];
-export const ALLOWED_IMAGE_ACCEPT = '.jpg,.jpeg,.png,image/jpeg,image/png';
+export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+export const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
+export const ALLOWED_IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
 
 // Discount bounds
 export const DISCOUNT_MIN = 10;

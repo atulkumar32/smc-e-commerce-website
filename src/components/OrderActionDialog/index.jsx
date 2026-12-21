@@ -11,16 +11,16 @@ import { orderStatusAction }   from '../../Actions/OrderStatusAction';
 /**
  * OrderActionDialog
  *
- * Reusable approve / reject dialog for orders and shipments.
+ * Reusable approve / reject / complete dialog for orders and shipments.
  *
  * Props:
  *   open         — boolean
  *   onClose      — fn()
  *   onSuccess    — fn(result, actionType) — called after successful API call
- *   actionType   — 'approved' | 'rejected'
+ *   actionType   — 'approved' | 'rejected' | 'completed'
  *   row          — the order or shipment row object
- *   idField      — which field to use as order_id (default: 'order_id')
  *   statusField  — which field is the current status (default: 'status')
+ *   source       — 'order' | 'shipment'
  *   title        — optional override for dialog title
  */
 function OrderActionDialog({
@@ -29,7 +29,6 @@ function OrderActionDialog({
   onSuccess,
   actionType = 'approved',
   row,
-  idField     = 'order_id',
   statusField = 'status',
   source      = 'order',
   title,
@@ -38,7 +37,8 @@ function OrderActionDialog({
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState('');
 
-  const isApprove = actionType === 'approved';
+  const isReject = actionType === 'rejected';
+  const isComplete = actionType === 'completed';
 
   useEffect(() => {
     if (open) { setReason(''); setError(''); }
@@ -46,22 +46,12 @@ function OrderActionDialog({
 
   if (!row) return null;
 
-  // ── ID resolution: order_id first, then tracking_id fallback ──────────────
   const orderId = row.order_id || row.tracking_id || row.id;
   const oldStatus = row[statusField] || row.order_status || row.shipment_status || 'pending';
   const displayId = row.order_id || row.tracking_id || row.id || orderId;
 
-  // console.group(`🔍 [OrderActionDialog] ID resolution`);
-  // console.log('row.order_id   :', row.order_id   || '(empty)');
-  // console.log('row.tracking_id:', row.tracking_id || '(empty)');
-  // console.log('row.id         :', row.id          || '(empty)');
-  // console.log('resolved id    :', orderId, '←', row.order_id ? 'order_id' : row.tracking_id ? 'tracking_id' : 'id');
-  // console.log('old_status     :', oldStatus);
-  // console.log('action_type    :', actionType);
-  // console.groupEnd();
-
   const handleConfirm = async () => {
-    if (!isApprove && !reason.trim()) {
+    if (isReject && !reason.trim()) {
       setError('Please provide a reason for rejection.');
       return;
     }
@@ -71,6 +61,7 @@ function OrderActionDialog({
 
     try {
       const result = await orderStatusAction({
+        id: row.id ?? null,
         orderId,
         actionType,
         reason,
@@ -86,17 +77,34 @@ function OrderActionDialog({
     }
   };
 
-  const dialogTitle = title || (isApprove ? 'Approve Order' : 'Reject Order');
-  const confirmLabel = isApprove ? 'Approve' : 'Reject';
-  const confirmColor = isApprove ? 'success' : 'error';
+  const dialogTitle =
+    title ||
+    (isReject
+      ? 'Reject Order'
+      : isComplete
+      ? 'Mark Order Completed'
+      : 'Approve Order');
+
+  const confirmLabel = isReject
+    ? 'Reject & Cancel'
+    : isComplete
+    ? 'Mark Completed'
+    : 'Approve Order';
+
+  const confirmColor = isReject ? 'error' : 'success';
+  const nextStatusChip = isReject
+    ? 'CANCELLED / REJECTED'
+    : isComplete
+    ? 'COMPLETED'
+    : 'ACCEPTED';
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>
         <Stack direction="row" alignItems="center" spacing={1.5}>
-          {isApprove
-            ? <CheckCircleOutlinedIcon color="success" />
-            : <CancelOutlinedIcon color="error" />}
+          {isReject
+            ? <CancelOutlinedIcon color="error" />
+            : <CheckCircleOutlinedIcon color="success" />}
           <Box>
             <Typography variant="h6" fontWeight={700} fontSize="1rem">
               {dialogTitle}
@@ -114,33 +122,39 @@ function OrderActionDialog({
           <Chip label={String(oldStatus).toUpperCase()} size="small" variant="outlined" />
           <Typography variant="caption" color="text.secondary">→</Typography>
           <Chip
-            label={isApprove ? 'APPROVED' : 'REJECTED'}
+            label={nextStatusChip}
             size="small"
             color={confirmColor}
           />
         </Box>
 
         {/* Confirmation message */}
-        <Typography variant="body2" color="text.secondary" mb={isApprove ? 0 : 2}>
-          {isApprove
-            ? `Are you sure you want to approve order ${displayId}?`
-            : `Please provide a reason for rejecting order ${displayId}.`}
+        <Typography variant="body2" color="text.secondary" mb={isReject ? 2 : 0}>
+          {isReject
+            ? `Rejecting order ${displayId} will move it to the Cancelled card. Please provide a reason:`
+            : isComplete
+            ? `Confirm delivery completion for order ${displayId}? It will move to the Completed card.`
+            : `Accept order ${displayId}? It will move to the Accepted card where you can print its invoice.`}
         </Typography>
 
-        {/* Reason field — required for reject, optional for approve */}
+        {/* Reason field — required for reject, optional for approve/complete */}
         <TextField
           fullWidth
           multiline
           rows={3}
           size="small"
-          label={isApprove ? 'Reason (optional)' : 'Reason *'}
-          placeholder={isApprove
-            ? 'e.g. Verified and confirmed'
-            : 'e.g. Out of stock - Item damaged'}
+          label={isReject ? 'Rejection Reason *' : 'Note (optional)'}
+          placeholder={
+            isReject
+              ? 'e.g. Out of stock - Item damaged'
+              : isComplete
+              ? 'e.g. Delivered and signed by customer'
+              : 'e.g. Verified payment and stock'
+          }
           value={reason}
           onChange={(e) => { setReason(e.target.value); setError(''); }}
-          sx={{ mt: isApprove ? 2 : 0 }}
-          error={!!error && !reason.trim()}
+          sx={{ mt: isReject ? 0 : 2 }}
+          error={!!error && isReject && !reason.trim()}
         />
 
         {error && (

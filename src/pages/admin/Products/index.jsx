@@ -9,13 +9,8 @@ import {
   Paper,
   Typography,
   Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
   Snackbar,
   Alert,
-  Collapse,
   Table,
   TableContainer,
   TableHead,
@@ -24,10 +19,6 @@ import {
   TableBody,
   Tooltip,
   Grid,
-  InputBase,
-  MenuItem,
-  Select,
-  FormControl,
   CircularProgress,
   Divider,
 } from '../../../shims/mui/material.jsx';
@@ -38,15 +29,10 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import SearchIcon from '@mui/icons-material/Search';
-import ClearIcon from '@mui/icons-material/Clear';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
-import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import { Trash2, AlertTriangle, Package, Edit, Search, ExternalLink } from 'lucide-react';
+import { Trash2, AlertTriangle, Package, Search, ExternalLink, Layers, CheckCircle2, EyeOff } from 'lucide-react';
 
 // ── Common Components ─────────────────────────────────────────────────────────
 import { toast } from 'react-toastify';
@@ -57,8 +43,7 @@ import CommonDropdown from '../../../components/CommonDropdown';
 import ModalComponent from '../../../components/ModalComponent';
 import AdminPagination from '../../../components/Paginations';
 import AddNewProduct from './Components/AddNewProduct';
-import AddNewVariant from './Components/AddNewVarient/index.jsx';
-import ProductsPageSkeleton, { ProductTableSkeleton } from './ProductsSkeleton';
+import ProductsPageSkeleton from './ProductsSkeleton';
 import {
   resolveImg,
   getDisplayId,
@@ -80,9 +65,8 @@ import {
 
 // ── Context & Actions ─────────────────────────────────────────────────────────
 import { useAdmin } from '../../../context/AdminContext';
-import { deleteProductAction } from '../../../Actions/ProductUploadAction';
-import { deleteVariantAction, fetchVariantsAction } from '../../../Actions/ProductVariantAction';
-import { resolveProductId } from './AllProductuploadFields';
+import { deleteProductAction, toggleProductLiveAction } from '../../../Actions/ProductUploadAction';
+import { resolveProductId, buildToggleProductStatusPayload } from './AllProductuploadFields';
 
 import './style.scss';
 
@@ -267,219 +251,27 @@ function ProductFiltersBar({
   );
 }
 
-// ── Variant sub-table (inline, with cached API support) ───────────────────────
-function VariantTable({ productId, variants, loading, onEdit, onDelete }) {
-  if (loading) {
-    return (
-      <Box sx={{ p: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5 }}>
-        <CircularProgress size={20} />
-        <Typography variant="body2" color="text.secondary">
-          Fetching product variants…
-        </Typography>
-      </Box>
-    );
-  }
-
-  return (
-    <Box className="ap-page__variant-drawer">
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#1e293b', fontSize: '0.84rem' }}>
-            Product Variants ({variants.length})
-          </Typography>
-          <Chip label={productId} size="small" sx={{ fontFamily: 'monospace', fontSize: '0.72rem', height: 20 }} />
-        </Stack>
-      </Stack>
-
-      {variants.length === 0 ? (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 3,
-            textAlign: 'center',
-            bgcolor: '#ffffff',
-            borderRadius: '10px',
-            border: '1px dashed #cbd5e1',
-          }}
-        >
-          <Typography variant="body2" color="text.secondary">
-            No variants listed for this product.
-          </Typography>
-        </Paper>
-      ) : (
-        <Paper elevation={0} sx={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
-          <TableContainer className="ap-page__table-scroll-container">
-            <Table size="small" sx={{ bgcolor: '#ffffff', minWidth: 800 }}>
-              <TableHead>
-                <TableRow sx={{ bgcolor: '#ffffff' }}>
-                  {['Preview', 'Variant ID', 'Color', 'Size', 'MRP', 'Selling Price', 'Stock', 'SKU', 'Status', 'Actions'].map((h) => (
-                    <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.72rem', color: '#475569', py: 1.25 }}>
-                      {h}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {variants.map((v) => {
-                  const imgs = Array.isArray(v.images) ? v.images : [];
-                  const mainImg = imgs.find((i) => i.is_main) || imgs[0];
-                  const rawPath = mainImg?.image_url || '';
-                  const thumb = resolveImg(rawPath);
-                  const isActive = v.status === '1' || v.status === 1 || v.status === 'active';
-
-                  return (
-                    <TableRow key={v.variant_id || v.id} hover sx={{ '&:last-child td': { border: 0 } }}>
-                      {/* Thumbnail */}
-                      <TableCell sx={{ width: 44, px: 1 }}>
-                        {thumb ? (
-                          <Box
-                            component="img"
-                            src={thumb}
-                            alt={v.color_name || 'Variant'}
-                            sx={{
-                              width: 36,
-                              height: 36,
-                              borderRadius: '6px',
-                              objectFit: 'cover',
-                              border: '1px solid #e2e8f0',
-                              display: 'block',
-                            }}
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                              if (e.currentTarget.nextSibling) {
-                                e.currentTarget.nextSibling.style.display = 'flex';
-                              }
-                            }}
-                          />
-                        ) : null}
-                        <Box
-                          sx={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: '6px',
-                            bgcolor: v.color_hex || '#f1f5f9',
-                            border: '1px solid #e2e8f0',
-                            display: thumb ? 'none' : 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.62rem',
-                            color: '#64748b',
-                          }}
-                        >
-                          {v.color_hex ? '' : 'No img'}
-                        </Box>
-                      </TableCell>
-
-                      {/* ID */}
-                      <TableCell sx={{ fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 600 }}>
-                        {v.variant_id || v.id || '—'}
-                      </TableCell>
-
-                      {/* Color Swatch & Name */}
-                      <TableCell>
-                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                          {v.color_hex && (
-                            <Box
-                              sx={{
-                                width: 14,
-                                height: 14,
-                                borderRadius: '50%',
-                                bgcolor: v.color_hex,
-                                border: '1px solid #cbd5e1',
-                                flexShrink: 0,
-                              }}
-                            />
-                          )}
-                          <Typography sx={{ fontSize: '0.75rem', fontWeight: 500 }}>
-                            {v.color_name || '—'}
-                          </Typography>
-                        </Stack>
-                      </TableCell>
-
-                      {/* Size */}
-                      <TableCell sx={{ fontSize: '0.75rem' }}>{v.size || '—'}</TableCell>
-
-                      {/* MRP */}
-                      <TableCell sx={{ fontSize: '0.75rem', color: '#64748b' }}>
-                        {Number(v.mrp) > 0 ? `₹${Number(v.mrp).toLocaleString('en-IN')}` : '—'}
-                      </TableCell>
-
-                      {/* Selling Price */}
-                      <TableCell sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#0f172a' }}>
-                        ₹{Number(v.selling_price || 0).toLocaleString('en-IN')}
-                      </TableCell>
-
-                      {/* Stock */}
-                      <TableCell>
-                        <StockBadge count={Number(v.stock ?? 0)} />
-                      </TableCell>
-
-                      {/* SKU */}
-                      <TableCell sx={{ fontSize: '0.72rem', fontFamily: 'monospace', color: '#475569' }}>
-                        {v.sku || '—'}
-                      </TableCell>
-
-                      {/* Status */}
-                      <TableCell>
-                        <span className={`ap-page__status-badge ap-page__status-badge--${isActive ? 'published' : 'draft'}`}>
-                          <span className="status-dot" />
-                          {isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </TableCell>
-
-                      {/* Actions */}
-                      <TableCell>
-                        <Stack direction="row" spacing={0.5}>
-                          <Tooltip title="Edit variant">
-                            <IconButton
-                              size="small"
-                              onClick={() => onEdit(v)}
-                              className="ap-page__action-btn ap-page__action-btn--edit"
-                            >
-                              <EditOutlinedIcon sx={{ fontSize: 16 }} />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Delete variant">
-                            <IconButton
-                              size="small"
-                              onClick={() => onDelete(v)}
-                              className="ap-page__action-btn ap-page__action-btn--delete"
-                            >
-                              <DeleteOutlinedIcon sx={{ fontSize: 16 }} />
-                            </IconButton>
-                          </Tooltip>
-                        </Stack>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
-      )}
-    </Box>
-  );
-}
-
 // ── Product Row ───────────────────────────────────────────────────────────────
 function ProductRow({
   row,
   index,
-  expanded,
-  onExpand,
   onView,
   onEdit,
   onDelete,
-  variants,
-  variantsLoading,
-  onEditVariant,
-  onDeleteVariant,
+  onAddVariant,
+  onToggleLive,
+  togglingLive,
 }) {
   const variantCount = Array.isArray(row.variants) ? row.variants.length : 0;
   const thumb = getProductThumb(row);
   const totalStock = getTotalStock(row);
-  const isPublished = row.status === 'published';
+  const isExplicitOff =
+    row.is_live === 0 ||
+    row.is_live === '0' ||
+    row.is_live === false ||
+    row.is_visible_on_website === 0 ||
+    row.is_visible_on_website === '0';
+  const isPublished = row.status === 'published' && !isExplicitOff;
   const mrp = getMRP(row);
   const bestPrice = getBestPrice(row);
   const mrpNumber = getMRPNumber(row);
@@ -515,284 +307,266 @@ function ProductRow({
   }, [row.variants]);
 
   return (
-    <React.Fragment>
-      <TableRow
-        hover
-        className={`ap-page__table-row ${expanded ? 'ap-page__table-row--expanded' : ''}`}
-        sx={{ borderBottom: expanded ? 'none' : '1px solid #f1f5f9' }}
-      >
-        {/* 1. Expand toggle */}
-        <TableCell sx={{ width: 44, px: 1, py: 1.5 }}>
-          <Tooltip title={expanded ? 'Collapse variants' : `View ${variantCount} variant(s)`}>
-            <IconButton
-              size="small"
-              onClick={() => onExpand(row)}
+    <TableRow
+      hover
+      className="ap-page__table-row"
+      sx={{ borderBottom: '1px solid #f1f5f9' }}
+    >
+      {/* 1. Index # */}
+      <TableCell sx={{ fontWeight: 600, color: '#94a3b8', width: 44, fontSize: '0.78rem' }}>
+        {index + 1}
+      </TableCell>
+
+      {/* 2. Product Details (Hero column: Image + Title + ID + Category + Brand + Swatches) */}
+      <TableCell sx={{ minWidth: 320 }}>
+        <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center' }}>
+          <Box className="ap-page__product-thumb">
+            {thumb ? (
+              <Box
+                component="img"
+                src={thumb}
+                alt={displayName}
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  if (e.currentTarget.nextSibling) {
+                    e.currentTarget.nextSibling.style.display = 'flex';
+                  }
+                }}
+              />
+            ) : null}
+            <Box
               sx={{
-                color: expanded ? '#2563eb' : '#64748b',
-                bgcolor: expanded ? '#eff6ff' : 'transparent',
-                borderRadius: '6px',
-                p: 0.5,
-                transition: 'all 0.15s ease',
-                '&:hover': { bgcolor: '#f1f5f9', color: '#0f172a' },
+                width: '100%',
+                height: '100%',
+                bgcolor: '#f1f5f9',
+                display: thumb ? 'none' : 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.4rem',
               }}
             >
-              {expanded ? (
-                <KeyboardArrowUpIcon fontSize="small" />
-              ) : (
-                <KeyboardArrowDownIcon fontSize="small" />
-              )}
-            </IconButton>
-          </Tooltip>
-        </TableCell>
-
-        {/* 2. Index # */}
-        <TableCell sx={{ fontWeight: 600, color: '#94a3b8', width: 40, fontSize: '0.78rem' }}>
-          {index + 1}
-        </TableCell>
-
-        {/* 3. Product Details (Hero column: Image + Title + ID + Category + Brand + Swatches) */}
-        <TableCell sx={{ minWidth: 320 }}>
-          <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center' }}>
-            <Box className="ap-page__product-thumb">
-              {thumb ? (
-                <Box
-                  component="img"
-                  src={thumb}
-                  alt={displayName}
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    if (e.currentTarget.nextSibling) {
-                      e.currentTarget.nextSibling.style.display = 'flex';
-                    }
-                  }}
-                />
-              ) : null}
-              <Box
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  bgcolor: '#f1f5f9',
-                  display: thumb ? 'none' : 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '1.4rem',
-                }}
-              >
-                🎒
-              </Box>
+              🎒
             </Box>
+          </Box>
 
-            <Box sx={{ minWidth: 0, flex: 1 }}>
-              {productDetailUrl ? (
-                <Tooltip title={`Open "${displayName}" in new tab`} arrow placement="top">
-                  <Link
-                    to={productDetailUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ap-page__product-name-link"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span className="link-label">{displayName}</span>
-                    <ExternalLink size={13} className="link-ext-icon" aria-hidden="true" />
-                  </Link>
-                </Tooltip>
-              ) : (
-                <Typography
-                  variant="body1"
-                  sx={{
-                    fontWeight: 700,
-                    color: '#0f172a',
-                    lineHeight: 1.35,
-                    fontSize: '0.86rem',
-                    mb: 0.4,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    maxWidth: 240,
-                    cursor: 'pointer',
-                    transition: 'color 0.15s ease',
-                    '&:hover': { color: '#2563eb' },
-                  }}
-                  onClick={() => onView(row)}
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            {productDetailUrl ? (
+              <Tooltip title={`Open "${displayName}" in new tab`} arrow placement="top">
+                <Link
+                  to={productDetailUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ap-page__product-name-link"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  {displayName}
-                </Typography>
-              )}
+                  <span className="link-label">{displayName}</span>
+                  <ExternalLink size={13} className="link-ext-icon" aria-hidden="true" />
+                </Link>
+              </Tooltip>
+            ) : (
+              <Typography
+                variant="body1"
+                sx={{
+                  fontWeight: 700,
+                  color: '#0f172a',
+                  lineHeight: 1.35,
+                  fontSize: '0.86rem',
+                  mb: 0.4,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  maxWidth: 240,
+                  cursor: 'pointer',
+                  transition: 'color 0.15s ease',
+                  '&:hover': { color: '#2563eb' },
+                }}
+                onClick={() => onView(row)}
+              >
+                {displayName}
+              </Typography>
+            )}
 
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
-                <CopyIdPill id={displayId} />
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
+              <CopyIdPill id={displayId} />
 
-                <Chip
-                  label={getCategoryName(row)}
-                  size="small"
-                  sx={{
-                    fontSize: '0.7rem',
-                    height: 20,
-                    fontWeight: 600,
-                    bgcolor: '#f1f5f9',
-                    color: '#475569',
-                    borderRadius: '5px',
-                  }}
-                />
+              <Chip
+                label={getCategoryName(row)}
+                size="small"
+                sx={{
+                  fontSize: '0.7rem',
+                  height: 20,
+                  fontWeight: 600,
+                  bgcolor: '#f1f5f9',
+                  color: '#475569',
+                  borderRadius: '5px',
+                }}
+              />
 
-                {row.brand && (
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: '#64748b',
-                      fontWeight: 600,
-                      fontSize: '0.7rem',
-                      bgcolor: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      px: 0.75,
-                      py: 0.1,
-                      borderRadius: '4px',
-                    }}
-                  >
-                    {row.brand}
-                  </Typography>
-                )}
-              </Stack>
-
-              {/* Color swatches preview */}
-              {colors.length > 0 && (
-                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.6 }}>
-                  {colors.slice(0, 5).map((c, i) => (
-                    <Tooltip key={i} title={c.name || c.hex} arrow placement="top">
-                      <span
-                        className="ap-page__swatch-dot"
-                        style={{ backgroundColor: c.hex || '#cbd5e1' }}
-                      />
-                    </Tooltip>
-                  ))}
-                  {colors.length > 5 && (
-                    <Typography
-                      variant="caption"
-                      sx={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700 }}
-                    >
-                      +{colors.length - 5}
-                    </Typography>
-                  )}
-                </Stack>
-              )}
-            </Box>
-          </Stack>
-        </TableCell>
-
-        {/* 4. Price & MRP with Discount badge */}
-        <TableCell sx={{ minWidth: 130 }}>
-          <Box>
-            <Typography variant="body1" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '0.9rem', lineHeight: 1.2 }}>
-              {bestPrice}
-            </Typography>
-            {mrp && mrp !== bestPrice && (
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.35 }}>
+              {row.brand && (
                 <Typography
                   variant="caption"
-                  sx={{ textDecoration: 'line-through', color: '#94a3b8', fontSize: '0.72rem' }}
+                  sx={{
+                    color: '#64748b',
+                    fontWeight: 600,
+                    fontSize: '0.7rem',
+                    bgcolor: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    px: 0.75,
+                    py: 0.1,
+                    borderRadius: '4px',
+                  }}
                 >
-                  {mrp}
+                  {row.brand}
                 </Typography>
-                {discountPct > 0 && (
-                  <span className="ap-page__discount-badge">
-                    {discountPct}% OFF
-                  </span>
+              )}
+            </Stack>
+
+            {/* Color swatches preview */}
+            {colors.length > 0 && (
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.6 }}>
+                {colors.slice(0, 5).map((c, i) => (
+                  <Tooltip key={i} title={c.name || c.hex} arrow placement="top">
+                    <span
+                      className="ap-page__swatch-dot"
+                      style={{ backgroundColor: c.hex || '#cbd5e1' }}
+                    />
+                  </Tooltip>
+                ))}
+                {colors.length > 5 && (
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700 }}
+                  >
+                    +{colors.length - 5}
+                  </Typography>
                 )}
               </Stack>
             )}
           </Box>
-        </TableCell>
+        </Stack>
+      </TableCell>
 
-        {/* 5. Inventory / Total Stock */}
-        <TableCell sx={{ minWidth: 140 }}>
-          <StockBadge count={totalStock} />
-        </TableCell>
-
-        {/* 6. Status */}
-        <TableCell sx={{ minWidth: 110 }}>
-          <span className={`ap-page__status-badge ap-page__status-badge--${isPublished ? 'published' : 'draft'}`}>
-            <span className="status-dot" />
-            {isPublished ? 'Published' : 'Draft'}
-          </span>
-        </TableCell>
-
-        {/* 7. Variants count interactive pill */}
-        <TableCell sx={{ minWidth: 120 }}>
-          <Tooltip title={variantCount > 0 ? (expanded ? 'Click to collapse variants' : 'Click to view variants') : 'No variants created'}>
-            <Box
-              onClick={() => variantCount > 0 && onExpand(row)}
-              className={`ap-page__variant-pill ${variantCount > 0 ? 'ap-page__variant-pill--has-variants' : ''}`}
-              sx={{ cursor: variantCount > 0 ? 'pointer' : 'default' }}
-            >
-              <span>{variantCount} {variantCount === 1 ? 'Var' : 'Vars'}</span>
-              {variantCount > 0 && (
-                expanded ? <KeyboardArrowUpIcon sx={{ fontSize: 15 }} /> : <KeyboardArrowDownIcon sx={{ fontSize: 15 }} />
+      {/* 3. Price & MRP with Discount badge */}
+      <TableCell sx={{ minWidth: 130 }}>
+        <Box>
+          <Typography variant="body1" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '0.9rem', lineHeight: 1.2 }}>
+            {bestPrice}
+          </Typography>
+          {mrp && mrp !== bestPrice && (
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.35 }}>
+              <Typography
+                variant="caption"
+                sx={{ textDecoration: 'line-through', color: '#94a3b8', fontSize: '0.72rem' }}
+              >
+                {mrp}
+              </Typography>
+              {discountPct > 0 && (
+                <span className="ap-page__discount-badge">
+                  {discountPct}% OFF
+                </span>
               )}
-            </Box>
+            </Stack>
+          )}
+        </Box>
+      </TableCell>
+
+      {/* 4. Inventory / Total Stock */}
+      <TableCell sx={{ minWidth: 140 }}>
+        <StockBadge count={totalStock} />
+      </TableCell>
+
+      {/* 5. Status / Live on PLP Toggle */}
+      <TableCell sx={{ minWidth: 135 }}>
+        <Tooltip
+          title={
+            isPublished
+              ? 'Live in Storefront PLP — Click to deactivate'
+              : 'Deactivated / Draft — Click to publish live on PLP'
+          }
+        >
+          <button
+            type="button"
+            className={`ap-page__plp-switch ${isPublished ? 'is-live' : 'is-inactive'}`}
+            disabled={togglingLive}
+            onClick={() => onToggleLive?.(row, !isPublished)}
+          >
+            <span className="switch-track">
+              <span className="switch-thumb" />
+            </span>
+            <span className="switch-label">
+              {togglingLive ? 'Saving…' : isPublished ? 'Live on PLP' : 'Inactive'}
+            </span>
+          </button>
+        </Tooltip>
+      </TableCell>
+
+      {/* 6. Variants count pill (navigates to Variants page filtered for this product) */}
+      <TableCell sx={{ minWidth: 120 }}>
+        <Tooltip title={`Manage variants for ${displayName}`}>
+          <Box
+            onClick={() => onAddVariant?.(row)}
+            className={`ap-page__variant-pill ${variantCount > 0 ? 'ap-page__variant-pill--has-variants' : ''}`}
+            sx={{ cursor: 'pointer' }}
+          >
+            <span>{variantCount} {variantCount === 1 ? 'Var' : 'Vars'}</span>
+          </Box>
+        </Tooltip>
+      </TableCell>
+
+      {/* 7. Date Added */}
+      <TableCell sx={{ fontSize: '0.78rem', color: '#64748b', whiteSpace: 'nowrap', minWidth: 110 }}>
+        {row.created_at
+          ? new Date(row.created_at).toLocaleDateString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })
+          : '—'}
+      </TableCell>
+
+      {/* 8. Actions (Add Variant, View, Edit, Delete) */}
+      <TableCell align="right" sx={{ minWidth: 145 }}>
+        <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
+          <Tooltip title="Manage variants for this product">
+            <IconButton
+              size="small"
+              onClick={() => onAddVariant?.(row)}
+              className="ap-page__action-btn ap-page__action-btn--variant"
+            >
+              <Layers size={15} />
+            </IconButton>
           </Tooltip>
-        </TableCell>
-
-        {/* 8. Date Added */}
-        <TableCell sx={{ fontSize: '0.78rem', color: '#64748b', whiteSpace: 'nowrap', minWidth: 110 }}>
-          {row.created_at
-            ? new Date(row.created_at).toLocaleDateString('en-IN', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-              })
-            : '—'}
-        </TableCell>
-
-        {/* 9. Actions (View, Edit, Delete only) */}
-        <TableCell align="right" sx={{ minWidth: 110 }}>
-          <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
-            <Tooltip title="View full details">
-              <IconButton
-                size="small"
-                onClick={() => onView(row)}
-                className="ap-page__action-btn ap-page__action-btn--view"
-              >
-                <VisibilityOutlinedIcon sx={{ fontSize: 17 }} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Edit product">
-              <IconButton
-                size="small"
-                onClick={() => onEdit(row)}
-                className="ap-page__action-btn ap-page__action-btn--edit"
-              >
-                <EditOutlinedIcon sx={{ fontSize: 17 }} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete product">
-              <IconButton
-                size="small"
-                onClick={() => onDelete(row)}
-                className="ap-page__action-btn ap-page__action-btn--delete"
-              >
-                <DeleteOutlinedIcon sx={{ fontSize: 17 }} />
-              </IconButton>
-            </Tooltip>
-          </Stack>
-        </TableCell>
-      </TableRow>
-
-      {/* Expanded Variant Sub-Table */}
-      <TableRow>
-        <TableCell colSpan={9} sx={{ p: 0, border: 0 }}>
-          <Collapse in={expanded} unmountOnExit timeout="auto">
-            <VariantTable
-              productId={displayId}
-              variants={variants}
-              loading={variantsLoading}
-              onEdit={onEditVariant}
-              onDelete={onDeleteVariant}
-            />
-          </Collapse>
-        </TableCell>
-      </TableRow>
-    </React.Fragment>
+          <Tooltip title="View full details">
+            <IconButton
+              size="small"
+              onClick={() => onView(row)}
+              className="ap-page__action-btn ap-page__action-btn--view"
+            >
+              <VisibilityOutlinedIcon sx={{ fontSize: 17 }} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Edit product">
+            <IconButton
+              size="small"
+              onClick={() => onEdit(row)}
+              className="ap-page__action-btn ap-page__action-btn--edit"
+            >
+              <EditOutlinedIcon sx={{ fontSize: 17 }} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Delete product">
+            <IconButton
+              size="small"
+              onClick={() => onDelete(row)}
+              className="ap-page__action-btn ap-page__action-btn--delete"
+            >
+              <DeleteOutlinedIcon sx={{ fontSize: 17 }} />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -1221,17 +995,11 @@ function ProductsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [apiError, setApiError] = useState(null);
 
-  // ── Variant Caching State per Product ID ─────────────────────────────────────
-  // Shape: { [productId]: { data: Array, loading: Boolean, error: String|null } }
-  const [variantsCache, setVariantsCache] = useState({});
-  const [expandedId, setExpandedId] = useState(null);
-
   // ── Modals & Action States ──────────────────────────────────────────────────
   const [editModal, setEditModal] = useState({ open: false, product: null });
   const [viewModal, setViewModal] = useState({ open: false, product: null });
   const [deleteDialog, setDeleteDialog] = useState({ open: false, product: null, isDeleting: false });
-  const [variantModal, setVariantModal] = useState({ open: false, variant: null });
-  const [deleteVariantDialog, setDeleteVariantDialog] = useState({ open: false, variant: null, isDeleting: false });
+  const [togglingProductId, setTogglingProductId] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   const showSnack = useCallback((msg, sev = 'success') => {
@@ -1260,6 +1028,16 @@ function ProductsPage() {
   }, [products]);
 
   // ── Compute KPI Stats & Counts ──────────────────────────────────────────────
+  const isProductLiveOnPlp = useCallback((p) => {
+    const off =
+      p?.is_live === 0 ||
+      p?.is_live === '0' ||
+      p?.is_live === false ||
+      p?.is_visible_on_website === 0 ||
+      p?.is_visible_on_website === '0';
+    return p?.status === 'published' && !off;
+  }, []);
+
   const stats = useMemo(() => {
     let published = 0;
     let draft = 0;
@@ -1268,7 +1046,7 @@ function ProductsPage() {
     let lowStock = 0;
 
     products.forEach((p) => {
-      if (p.status === 'published') published++;
+      if (isProductLiveOnPlp(p)) published++;
       else draft++;
 
       const stock = getTotalStock(p);
@@ -1294,7 +1072,7 @@ function ProductsPage() {
         out_of_stock: outOfStock,
       },
     };
-  }, [products]);
+  }, [products, isProductLiveOnPlp]);
 
   // ── Filter & Sort Products ──────────────────────────────────────────────────
   const filteredProducts = useMemo(() => {
@@ -1303,9 +1081,9 @@ function ProductsPage() {
     // Status filter
     if (statusFilter !== 'all') {
       if (statusFilter === 'published') {
-        list = list.filter((p) => p.status === 'published');
+        list = list.filter((p) => isProductLiveOnPlp(p));
       } else if (statusFilter === 'draft') {
-        list = list.filter((p) => p.status !== 'published');
+        list = list.filter((p) => !isProductLiveOnPlp(p));
       } else if (statusFilter === 'low_stock') {
         list = list.filter((p) => {
           const s = getTotalStock(p);
@@ -1379,61 +1157,12 @@ function ProductsPage() {
     setPage(0);
   };
 
-  // ── Expand row with isolated Variant Caching ─────────────────────────────────
-  const handleExpand = useCallback(
-    async (row) => {
-      const id = getDisplayId(row);
-      if (expandedId === id) {
-        setExpandedId(null);
-        return;
-      }
-      setExpandedId(id);
-
-      // 1. If already cached, don't re-fetch
-      if (variantsCache[id]?.data) {
-        return;
-      }
-
-      // 2. If row already has embedded variants from API, cache them immediately
-      const inlineVariants = Array.isArray(row.variants) ? row.variants : [];
-      if (inlineVariants.length > 0) {
-        setVariantsCache((prev) => ({
-          ...prev,
-          [id]: { data: inlineVariants, loading: false, error: null },
-        }));
-        return;
-      }
-
-      // 3. Otherwise fetch from API
-      setVariantsCache((prev) => ({
-        ...prev,
-        [id]: { data: [], loading: true, error: null },
-      }));
-
-      try {
-        const fresh = await fetchVariantsAction(id);
-        const list = Array.isArray(fresh) ? fresh : [];
-        setVariantsCache((prev) => ({
-          ...prev,
-          [id]: { data: list, loading: false, error: null },
-        }));
-      } catch (err) {
-        setVariantsCache((prev) => ({
-          ...prev,
-          [id]: { data: [], loading: false, error: err?.message || 'Failed to load variants' },
-        }));
-      }
-    },
-    [expandedId, variantsCache]
-  );
-
   // ── API Actions & Handlers ──────────────────────────────────────────────────
   const handleRefresh = async () => {
     setRefreshing(true);
     setApiError(null);
     try {
       await refreshProducts();
-      setVariantsCache({});
       showSnack('Product catalog refreshed successfully');
     } catch (err) {
       setApiError(err?.message || 'Failed to refresh product catalog');
@@ -1470,63 +1199,31 @@ function ProductsPage() {
     }
   };
 
-  const handleVariantSuccess = async (result) => {
-    const apiOk = result?.success !== false;
-    showSnack(
-      result?.message || (apiOk ? 'Variant saved successfully' : 'Variant saved'),
-      apiOk ? 'success' : 'warning'
-    );
-    setVariantModal({ open: false, variant: null });
-
-    // Invalidate variant cache for the active product
-    if (expandedId) {
-      try {
-        const fresh = await fetchVariantsAction(expandedId);
-        setVariantsCache((prev) => ({
-          ...prev,
-          [expandedId]: { data: Array.isArray(fresh) ? fresh : [], loading: false, error: null },
-        }));
-      } catch {
-        // silent
-      }
-    }
-
+  const handleToggleProductLive = async (product, nextLive) => {
+    const pid = resolveProductId(product);
+    if (!pid) return;
+    setTogglingProductId(pid);
     try {
-      await refreshProducts();
-    } catch {
-      // silent
-    }
-  };
-
-  const handleConfirmDeleteVariant = async () => {
-    if (!deleteVariantDialog.variant) return;
-    const vid = deleteVariantDialog.variant.variant_id || deleteVariantDialog.variant.id;
-    setDeleteVariantDialog((prev) => ({ ...prev, isDeleting: true }));
-
-    try {
-      await deleteVariantAction(deleteVariantDialog.variant, expandedId);
-
-      // Optimistically update variantsCache
-      if (expandedId) {
-        setVariantsCache((prev) => {
-          const current = prev[expandedId]?.data || [];
-          return {
-            ...prev,
-            [expandedId]: {
-              ...prev[expandedId],
-              data: current.filter((x) => (x.variant_id || x.id) !== vid),
-            },
-          };
-        });
-      }
-
-      toast.success('Variant deleted successfully');
-      showSnack('Variant deleted successfully');
-      setDeleteVariantDialog({ open: false, variant: null, isDeleting: false });
+      const payload = buildToggleProductStatusPayload(product, nextLive);
+      await toggleProductLiveAction(pid, payload, nextLive);
+      upsertProduct({
+        ...product,
+        status: nextLive ? 'published' : 'draft',
+        is_live: nextLive ? 1 : 0,
+        is_published: nextLive ? 1 : 0,
+        is_visible_on_website: nextLive ? 1 : 0,
+      });
+      const msg = nextLive
+        ? 'Master product activated and live on PLP!'
+        : 'Master product deactivated (hidden from PLP).';
+      toast.success(msg, { autoClose: 2500 });
+      showSnack(msg);
+      refreshProducts().catch(() => {});
     } catch (err) {
-      toast.error(err.message || 'Failed to delete variant');
-      showSnack(err.message || 'Failed to delete variant', 'error');
-      setDeleteVariantDialog((prev) => ({ ...prev, isDeleting: false }));
+      toast.error(err?.message || 'Failed to update product status');
+      showSnack(err?.message || 'Failed to update product status', 'error');
+    } finally {
+      setTogglingProductId(null);
     }
   };
 
@@ -1642,6 +1339,85 @@ function ProductsPage() {
         <ProductsPageSkeleton rowCount={rowsPerPage} />
       ) : (
         <React.Fragment>
+          {/* Quick Interactive KPI Cards */}
+          <div className="ap-page__kpi-grid">
+            <div
+              className={`ap-page__kpi-card ${statusFilter === 'all' ? 'is-selected' : ''}`}
+              onClick={() => {
+                setStatusFilter('all');
+                setPage(0);
+              }}
+              role="button"
+              tabIndex={0}
+            >
+              <span className="kpi-icon kpi-icon--blue">
+                <Package size={18} />
+              </span>
+              <div className="kpi-text">
+                <span className="kpi-label">Master Products</span>
+                <span className="kpi-val">{stats.total}</span>
+                <span className="kpi-sub">All catalog entries</span>
+              </div>
+            </div>
+
+            <div
+              className={`ap-page__kpi-card ${statusFilter === 'published' ? 'is-selected' : ''}`}
+              onClick={() => {
+                setStatusFilter('published');
+                setPage(0);
+              }}
+              role="button"
+              tabIndex={0}
+            >
+              <span className="kpi-icon kpi-icon--emerald">
+                <CheckCircle2 size={18} />
+              </span>
+              <div className="kpi-text">
+                <span className="kpi-label">Live on PLP</span>
+                <span className="kpi-val">{stats.published}</span>
+                <span className="kpi-sub">Visible on storefront</span>
+              </div>
+            </div>
+
+            <div
+              className={`ap-page__kpi-card ${statusFilter === 'draft' ? 'is-selected' : ''}`}
+              onClick={() => {
+                setStatusFilter('draft');
+                setPage(0);
+              }}
+              role="button"
+              tabIndex={0}
+            >
+              <span className="kpi-icon kpi-icon--slate">
+                <EyeOff size={18} />
+              </span>
+              <div className="kpi-text">
+                <span className="kpi-label">Inactive / Draft</span>
+                <span className="kpi-val">{stats.draft}</span>
+                <span className="kpi-sub">Deactivated from PLP</span>
+              </div>
+            </div>
+
+            <div
+              className={`ap-page__kpi-card ${statusFilter === 'low_stock' ? 'is-selected' : ''}`}
+              onClick={() => {
+                setStatusFilter('low_stock');
+                setPage(0);
+              }}
+              role="button"
+              tabIndex={0}
+            >
+              <span className="kpi-icon kpi-icon--amber">
+                <AlertTriangle size={18} />
+              </span>
+              <div className="kpi-text">
+                <span className="kpi-label">Low / Out Stock</span>
+                <span className="kpi-val">{stats.lowOrOutStock}</span>
+                <span className="kpi-sub">Needs replenishment</span>
+              </div>
+            </div>
+          </div>
+
           {/* Search, Status Tabs & Filters */}
           <ProductFiltersBar
             search={search}
@@ -1678,8 +1454,7 @@ function ProductsPage() {
               <Table size="medium" sx={{ minWidth: 1120 }}>
                 <TableHead>
                   <TableRow>
-                    <TableCell className="ap-page__table-head-cell" sx={{ width: 44, py: 1.5 }} />
-                    <TableCell className="ap-page__table-head-cell" sx={{ width: 40 }}>#</TableCell>
+                    <TableCell className="ap-page__table-head-cell" sx={{ width: 44 }}>#</TableCell>
                     <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 320 }}>
                       Product Details
                     </TableCell>
@@ -1689,8 +1464,8 @@ function ProductsPage() {
                     <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 140 }}>
                       Inventory
                     </TableCell>
-                    <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 110 }}>
-                      Status
+                    <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 135 }}>
+                      PLP Live
                     </TableCell>
                     <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 120 }}>
                       Variants
@@ -1698,7 +1473,7 @@ function ProductsPage() {
                     <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 110 }}>
                       Date Added
                     </TableCell>
-                    <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 110 }} align="right">
+                    <TableCell className="ap-page__table-head-cell" sx={{ minWidth: 145 }} align="right">
                       Actions
                     </TableCell>
                   </TableRow>
@@ -1707,7 +1482,7 @@ function ProductsPage() {
                 <TableBody>
                   {pagedProducts.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
+                      <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
                         <Box sx={{ maxWidth: 360, mx: 'auto', textAlign: 'center' }}>
                           <Typography sx={{ fontSize: '2.5rem', mb: 1 }}>🔍</Typography>
                           <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1e293b' }}>
@@ -1736,32 +1511,21 @@ function ProductsPage() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    pagedProducts.map((row, i) => {
-                      const rowId = getDisplayId(row);
-                      const isExpanded = expandedId === rowId;
-                      const cachedVar = variantsCache[rowId];
-                      const rowVariants = cachedVar?.data ?? row.variants ?? [];
-                      const rowVarLoading = Boolean(cachedVar?.loading);
-
-                      return (
-                        <ProductRow
-                          key={row.product_id || row.id || i}
-                          row={row}
-                          index={page * rowsPerPage + i}
-                          expanded={isExpanded}
-                          onExpand={handleExpand}
-                          onView={(r) => setViewModal({ open: true, product: r })}
-                          onEdit={(r) => setEditModal({ open: true, product: r })}
-                          onDelete={(r) => setDeleteDialog({ open: true, product: r, isDeleting: false })}
-                          variants={rowVariants}
-                          variantsLoading={rowVarLoading}
-                          onEditVariant={(v) => setVariantModal({ open: true, variant: v })}
-                          onDeleteVariant={(v) =>
-                            setDeleteVariantDialog({ open: true, variant: v, isDeleting: false })
-                          }
-                        />
-                      );
-                    })
+                    pagedProducts.map((row, i) => (
+                      <ProductRow
+                        key={row.product_id || row.id || i}
+                        row={row}
+                        index={page * rowsPerPage + i}
+                        onView={(r) => setViewModal({ open: true, product: r })}
+                        onEdit={(r) => setEditModal({ open: true, product: r })}
+                        onDelete={(r) => setDeleteDialog({ open: true, product: r, isDeleting: false })}
+                        onAddVariant={(r) =>
+                          navigate(`/admin/add-variant?product_id=${encodeURIComponent(getDisplayId(r))}`)
+                        }
+                        onToggleLive={handleToggleProductLive}
+                        togglingLive={togglingProductId === resolveProductId(row)}
+                      />
+                    ))
                   )}
                 </TableBody>
               </Table>
@@ -1808,23 +1572,6 @@ function ProductsPage() {
           setEditModal({ open: true, product: p });
         }}
       />
-
-      {/* ── Modal: Edit Variant ─────────────────────────────────────────────── */}
-      {variantModal.open && variantModal.variant && (
-        <ModalComponent
-          open={variantModal.open}
-          onClose={() => setVariantModal({ open: false, variant: null })}
-          title="Edit Product Variant"
-          maxWidth="lg"
-        >
-          <AddNewVariant
-            productId={expandedId}
-            editingVariant={variantModal.variant}
-            onSuccess={handleVariantSuccess}
-            onCancel={() => setVariantModal({ open: false, variant: null })}
-          />
-        </ModalComponent>
-      )}
 
       {/* ── Dialog: Delete Product Confirmation (Luxury Danger Modal) ────────── */}
       <Dialog
@@ -1948,132 +1695,6 @@ function ProductsPage() {
               }}
             >
               {deleteDialog.isDeleting ? 'Deleting…' : 'Delete Product'}
-            </Button>
-          </Box>
-        </Box>
-      </Dialog>
-
-      {/* ── Dialog: Delete Variant Confirmation (Luxury Danger Modal) ────────── */}
-      <Dialog
-        open={deleteVariantDialog.open}
-        onClose={() =>
-          !deleteVariantDialog.isDeleting &&
-          setDeleteVariantDialog({ open: false, variant: null, isDeleting: false })
-        }
-        PaperProps={{
-          sx: {
-            borderRadius: '16px',
-            border: '1px solid #fecaca',
-            boxShadow: '0 25px 60px -12px rgba(220, 38, 38, 0.2)',
-            maxWidth: 440,
-            p: 1.5,
-          },
-        }}
-      >
-        <Box sx={{ p: 2 }}>
-          <Box
-            sx={{
-              width: 50,
-              height: 50,
-              borderRadius: '14px',
-              bgcolor: '#fee2e2',
-              color: '#dc2626',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              mb: 2,
-            }}
-          >
-            <Trash2 size={24} />
-          </Box>
-
-          <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.75, fontSize: '1.15rem' }}>
-            Delete Product Variant
-          </Typography>
-
-          <Typography variant="body2" sx={{ color: '#475569', mb: 2, lineHeight: 1.55 }}>
-            Are you sure you want to delete this variant? The variant stock, SKU, and color variation will be removed.
-          </Typography>
-
-          {/* Variant Preview */}
-          {deleteVariantDialog.variant && (
-            <Paper
-              elevation={0}
-              sx={{
-                bgcolor: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '10px',
-                p: 2,
-                mb: 2,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.5,
-              }}
-            >
-              {deleteVariantDialog.variant.color_hex && (
-                <Box
-                  sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    bgcolor: deleteVariantDialog.variant.color_hex,
-                    border: '2px solid #ffffff',
-                    boxShadow: '0 0 0 1px #cbd5e1',
-                    flexShrink: 0,
-                  }}
-                />
-              )}
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a' }}>
-                  {deleteVariantDialog.variant.color_name || 'Variant'} {deleteVariantDialog.variant.size ? `• ${deleteVariantDialog.variant.size}` : ''}
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25 }}>
-                  <span className="table-id-pill">#{deleteVariantDialog.variant.variant_id || deleteVariantDialog.variant.id}</span>
-                  <Typography variant="caption" sx={{ color: '#64748b' }}>
-                    Stock: {deleteVariantDialog.variant.stock ?? 0} units
-                  </Typography>
-                </Box>
-              </Box>
-            </Paper>
-          )}
-
-          <Typography variant="caption" sx={{ color: '#dc2626', display: 'block', mb: 2.5, fontWeight: 600 }}>
-            ⚠️ This action cannot be undone.
-          </Typography>
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
-            <Button
-              onClick={() => setDeleteVariantDialog({ open: false, variant: null, isDeleting: false })}
-              disabled={deleteVariantDialog.isDeleting}
-              variant="outlined"
-              sx={{
-                borderRadius: '8px',
-                color: '#475569',
-                borderColor: '#cbd5e1',
-                fontWeight: 600,
-                textTransform: 'none',
-                px: 2,
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="contained"
-              color="error"
-              onClick={handleConfirmDeleteVariant}
-              disabled={deleteVariantDialog.isDeleting}
-              startIcon={deleteVariantDialog.isDeleting ? <CircularProgress size={16} color="inherit" /> : <Trash2 size={15} />}
-              sx={{
-                borderRadius: '8px',
-                fontWeight: 600,
-                textTransform: 'none',
-                bgcolor: '#dc2626',
-                boxShadow: '0 4px 14px rgba(220, 38, 38, 0.35)',
-                px: 2.5,
-                '&:hover': { bgcolor: '#b91c1c' },
-              }}
-            >
-              {deleteVariantDialog.isDeleting ? 'Deleting…' : 'Delete Variant'}
             </Button>
           </Box>
         </Box>

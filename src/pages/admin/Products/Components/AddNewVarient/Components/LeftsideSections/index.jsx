@@ -4,12 +4,20 @@ import { SIZE_OPTIONS, STATUS_OPTIONS } from '../../AddNewVarientsData';
 import { preventNegativeInput, preventNegativePaste } from '../../../../../../../utils/validators';
 
 export default function LeftsideSections({ productId, form, onChange }) {
-  const handleSizeChange = (val) => {
-    onChange('size', val);
+  const extractVal = (eOrVal, val) => {
+    if (val !== undefined) return val;
+    if (eOrVal && typeof eOrVal === 'object' && eOrVal.target) {
+      return eOrVal.target.value;
+    }
+    return eOrVal;
   };
 
-  const handleStatusChange = (val) => {
-    onChange('status', val);
+  const handleSizeChange = (eOrVal, val) => {
+    onChange('size', extractVal(eOrVal, val));
+  };
+
+  const handleStatusChange = (eOrVal, val) => {
+    onChange('status', extractVal(eOrVal, val));
   };
 
   const handleMrpChange = (e) => {
@@ -43,15 +51,35 @@ export default function LeftsideSections({ productId, form, onChange }) {
     onChange('stock', stock);
   };
 
+  const STATUS_LABELS = {
+    active: 'Active (Live on PLP)',
+    inactive: 'Inactive (Hidden)',
+    draft: 'Draft',
+  };
+
   const statusOptions = STATUS_OPTIONS.map((s) => ({
     value: s,
-    label: s.charAt(0).toUpperCase() + s.slice(1),
+    label: STATUS_LABELS[s] || s.charAt(0).toUpperCase() + s.slice(1),
   }));
 
-  const sizeOptions = [
+  const currentSizeVal = typeof form.size === 'string' ? form.size : '';
+  const sizeBase = [
     { value: 'Free Size', label: 'Free Size' },
     ...SIZE_OPTIONS.filter((s) => s !== 'Free Size').map((s) => ({ value: s, label: s })),
   ];
+  const sizeOptions =
+    currentSizeVal && !sizeBase.some((o) => o.value === currentSizeVal)
+      ? [{ value: currentSizeVal, label: currentSizeVal }, ...sizeBase]
+      : sizeBase;
+
+  const currentStatusVal =
+    form.status === 1 || form.status === '1'
+      ? 'active'
+      : form.status === 0 || form.status === '0'
+      ? 'inactive'
+      : typeof form.status === 'string' && form.status
+      ? form.status
+      : 'active';
 
   return (
     <div className="apv__card">
@@ -127,8 +155,10 @@ export default function LeftsideSections({ productId, form, onChange }) {
             </label>
             <CommonDropdown
               options={sizeOptions}
-              value={form.size || 'Free Size'}
+              value={currentSizeVal || 'Free Size'}
               onChange={handleSizeChange}
+              searchable
+              searchPlaceholder="Search size…"
               fullWidth
               height={40}
               placeholder="Select Size"
@@ -139,7 +169,7 @@ export default function LeftsideSections({ productId, form, onChange }) {
             <label>Status</label>
             <CommonDropdown
               options={statusOptions}
-              value={form.status || 'active'}
+              value={currentStatusVal}
               onChange={handleStatusChange}
               fullWidth
               height={40}

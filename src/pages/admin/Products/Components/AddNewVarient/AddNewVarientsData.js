@@ -15,7 +15,30 @@ export const MATERIAL_OPTIONS = [
 export const STATUS_OPTIONS = ['active', 'inactive', 'draft'];
 
 export const VARIANT_IMAGE_MAX = 5;
-export const VARIANT_IMAGE_ACCEPT = '.jpg,.jpeg,.png,image/jpeg,image/png';
+export const VARIANT_IMAGE_MAX_SIZE_MB = 20;
+export const VARIANT_IMAGE_MAX_SIZE_BYTES = VARIANT_IMAGE_MAX_SIZE_MB * 1024 * 1024;
+export const VARIANT_IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
+
+const ALLOWED_VARIANT_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const ALLOWED_VARIANT_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
+
+export function validateVariantImageFile(file) {
+  if (!file) return 'Invalid file';
+  const name = String(file.name || '').toLowerCase();
+  const hasValidExt = ALLOWED_VARIANT_EXT.some((ext) => name.endsWith(ext));
+  const hasValidMime = ALLOWED_VARIANT_MIME.has(String(file.type || '').toLowerCase());
+  if (!hasValidExt && !hasValidMime) {
+    return `${file.name}: Only JPG, JPEG, PNG, and WEBP images are allowed.`;
+  }
+  if (!file.size || file.size <= 0) {
+    return `${file.name}: Image file is empty (0 bytes). Please choose a valid image.`;
+  }
+  if (file.size > VARIANT_IMAGE_MAX_SIZE_BYTES) {
+    const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+    return `${file.name} (${sizeMB} MB) exceeds the maximum ${VARIANT_IMAGE_MAX_SIZE_MB} MB limit.`;
+  }
+  return null;
+}
 
 /**
  * Empty form — no sku (backend generates), no barcode/weight (optional).
@@ -26,7 +49,7 @@ export const emptyVariantForm = {
   sku_id:           '',
   color_name:       '',
   color_hex:        '#1976d2',
-  size:             '',
+  size:             'Free Size',
   mrp:              '',
   discount_percent: '',
   selling_price:    '',
