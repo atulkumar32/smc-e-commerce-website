@@ -32,7 +32,7 @@ export default function PaymentLoadingPage() {
     // console.log(msg);
   };
 
-  const doRedirect = (status, msg = '') => {
+  const doRedirect = (status, msg = '', paymentData = null) => {
     if (doneRef.current) return;
     doneRef.current = true;
 
@@ -49,6 +49,7 @@ export default function PaymentLoadingPage() {
         orderId: merchantOrderId,
         message: msg || (status === 'SUCCESS' ? 'Payment completed successfully' : 'Payment failed'),
         status,
+        paymentData,
       },
     });
   };
@@ -70,7 +71,7 @@ export default function PaymentLoadingPage() {
 
       if (result.status === 'SUCCESS') {
         setStatusMsg('Payment Successful! Redirecting…');
-        doRedirect('SUCCESS', result.message);
+        doRedirect('SUCCESS', result.message, result.raw);
       } else if (result.status === 'FAILED') {
         setStatusMsg(result.message || 'Payment Failed');
         doRedirect('FAILED', result.message);

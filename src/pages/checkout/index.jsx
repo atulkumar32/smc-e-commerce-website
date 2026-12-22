@@ -3,7 +3,10 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useCart } from '../../context/CartContext';
 import { isUserAuthenticated, getUserProfile } from '../../services/apiClients';
+import { fetchUserProfileApi } from '../../Actions/Users/FetchUserProfile';
+import { fetchUserAddressesApi, saveUserAddressApi } from '../../Actions/Users/UserAddressActions';
 import { createOrderOnline } from '../../Actions/Web/CreateOrderActions';
+import { stashPendingOrderForEmail, sendOrderConfirmationEmail } from '../../services/emailService';
 import { validateShipping, hasErrors, email } from '../../utils/validators';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import './style.scss';
@@ -102,14 +105,66 @@ const STEPS = [
   { id: 2, num: '03', title: 'Review & Pay',    label: 'Order confirmation' },
 ];
 
+const sanitizeIndianPhone = (raw) => {
+  const digits = String(raw || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+};
+
+const splitNameParts = (fullName, fallbackProfile = {}) => {
+  const trimmed = String(fullName || '').trim();
+  if (trimmed) {
+    const parts = trimmed.split(/\s+/);
+    return {
+      firstName: parts[0] || '',
+      lastName: parts.slice(1).join(' ') || fallbackProfile.last_name || '',
+    };
+  }
+  const profName = String(fallbackProfile.name || '').trim();
+  const profParts = profName ? profName.split(/\s+/) : [];
+  return {
+    firstName: fallbackProfile.first_name || profParts[0] || '',
+    lastName: fallbackProfile.last_name || profParts.slice(1).join(' ') || '',
+  };
+};
+
+const normaliseDbAddress = (raw, idx = 0) => ({
+  id: String(raw?.id ?? raw?.address_id ?? `addr-${idx}`),
+  full_name: raw?.full_name || raw?.name || '',
+  user_email: raw?.user_email || raw?.email || '',
+  phone: sanitizeIndianPhone(raw?.phone || raw?.mobile || raw?.mobile_number || ''),
+  address_line1: raw?.address_line1 || raw?.address || raw?.shipping_address || '',
+  address_line2: raw?.address_line2 || '',
+  city: raw?.city || '',
+  state: raw?.state || '',
+  pincode: String(raw?.pincode || raw?.zip || raw?.pin_code || '').replace(/\D/g, '').slice(0, 6),
+  country: raw?.country || 'India',
+  address_type: String(raw?.address_type || 'home').toLowerCase(),
+  is_default: Number(raw?.is_default) === 1 || raw?.is_default === true,
+});
+
 // ── Step 1: Shipping Address Form ─────────────────────────────────────────────
-function ShippingStep({ data, onChange, onNext, isAuthenticated, userProfile, incomingPincodeData }) {
+function ShippingStep({
+  data,
+  onChange,
+  onNext,
+  isAuthenticated,
+  userProfile,
+  savedAddresses = [],
+  selectedAddressId = '',
+  onSelectAddress,
+  addressesLoading = false,
+  saveNewAddress = false,
+  onToggleSaveNewAddress,
+  onSwitchToLogin,
+}) {
   const [errs, setErrs] = useState({});
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const validation = validateShipping(data);
-    if (data.email && email(data.email)) {
+    if (!data.email || !String(data.email).trim()) {
+      validation.email = 'Email Address is required';
+    } else if (email(data.email, 'Email')) {
       validation.email = email(data.email, 'Email');
     }
     if (hasErrors(validation)) {
@@ -141,17 +196,125 @@ function ShippingStep({ data, onChange, onNext, isAuthenticated, userProfile, in
           <span className="co-card__tag">STEP 1 OF 3</span>
           <h2 className="co-card__title">Delivery Address</h2>
           <p className="co-card__subtitle">
-            Enter your shipping location where you would like to receive your handcrafted bags.
+            {isAuthenticated && savedAddresses.length > 0
+              ? 'Choose one of your saved delivery addresses below or add a new destination.'
+              : 'Enter your shipping location where you would like to receive your handcrafted bags.'}
           </p>
         </div>
       </div>
+
+      {!isAuthenticated && (
+        <div className="co-guest-bar">
+          <div className="co-guest-bar__info">
+            <span className="co-guest-bar__pill">GUEST CHECKOUT</span>
+            <span>Have an account with saved addresses?</span>
+          </div>
+          <button
+            type="button"
+            className="co-guest-bar__login-btn"
+            onClick={onSwitchToLogin}
+          >
+            Sign In &amp; Auto-Fill →
+          </button>
+        </div>
+      )}
 
       {isAuthenticated && (
         <div className="co-autofill-banner">
           <div className="co-autofill-banner__icon">✨</div>
           <div className="co-autofill-banner__text">
-            <strong>Logged in as {userProfile?.name || 'Valued Customer'}</strong>
-            <span>Your saved contact & delivery details have been pre-filled.</span>
+            <strong>Logged in as {userProfile?.name || userProfile?.full_name || userProfile?.email || 'Valued Customer'}</strong>
+            <span>
+              {addressesLoading
+                ? 'Loading your saved profile & delivery addresses…'
+                : savedAddresses.length > 1
+                ? `${savedAddresses.length} saved addresses loaded from your account. Choose one below.`
+                : savedAddresses.length === 1
+                ? 'Your saved contact & delivery address have been pre-filled.'
+                : 'Your saved contact details have been pre-filled.'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {isAuthenticated && addressesLoading && (
+        <div className="co-autofill-loading">
+          Fetching your saved delivery addresses…
+        </div>
+      )}
+
+      {isAuthenticated && !addressesLoading && savedAddresses.length > 0 && (
+        <div className="co-saved-addresses">
+          <div className="co-saved-addresses__head">
+            <strong className="co-saved-addresses__title">
+              {savedAddresses.length > 1
+                ? 'Which delivery address would you like to use?'
+                : 'Saved Delivery Address'}
+            </strong>
+            <span className="co-saved-addresses__count">
+              {savedAddresses.length} {savedAddresses.length === 1 ? 'address' : 'addresses'}
+            </span>
+          </div>
+
+          <div className="co-saved-addresses__grid" role="radiogroup" aria-label="Saved delivery addresses">
+            {savedAddresses.map((addr) => {
+              const isSelected = selectedAddressId === addr.id;
+              const fullStreet = [addr.address_line1, addr.address_line2].filter(Boolean).join(', ');
+              return (
+                <button
+                  key={addr.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  className={`co-addr-card${isSelected ? ' is-selected' : ''}`}
+                  onClick={() => {
+                    setErrs({});
+                    onSelectAddress(addr.id);
+                  }}
+                >
+                  <div className="co-addr-card__top">
+                    <div className="co-addr-card__badges">
+                      <span className="co-addr-card__type">
+                        {addr.address_type || 'home'}
+                      </span>
+                      {addr.is_default && (
+                        <span className="co-addr-card__default">DEFAULT</span>
+                      )}
+                    </div>
+                    <span className={`co-addr-card__radio${isSelected ? ' is-checked' : ''}`}>
+                      {isSelected && <CheckIcon />}
+                    </span>
+                  </div>
+
+                  <strong className="co-addr-card__name">
+                    {addr.full_name || userProfile?.name || 'Customer'}
+                  </strong>
+                  <p className="co-addr-card__line">{fullStreet}</p>
+                  <p className="co-addr-card__line">
+                    {[addr.city, addr.state].filter(Boolean).join(', ')}
+                    {addr.pincode ? ` - ${addr.pincode}` : ''}
+                  </p>
+                  {addr.phone && (
+                    <span className="co-addr-card__phone">📞 +91 {addr.phone}</span>
+                  )}
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={selectedAddressId === 'new'}
+              className={`co-addr-card co-addr-card--new${selectedAddressId === 'new' ? ' is-selected' : ''}`}
+              onClick={() => {
+                setErrs({});
+                onSelectAddress('new');
+              }}
+            >
+              <span className="co-addr-card__plus">+</span>
+              <strong>Deliver to a New Address</strong>
+              <span>Enter a different street, city, or PIN code</span>
+            </button>
           </div>
         </div>
       )}
@@ -268,6 +431,17 @@ function ShippingStep({ data, onChange, onNext, isAuthenticated, userProfile, in
           <span className="co-hint">Used for live courier dispatch SMS & OTP.</span>
         </div>
       </div>
+
+      {isAuthenticated && selectedAddressId === 'new' && typeof onToggleSaveNewAddress === 'function' && (
+        <label className="co-save-addr-check">
+          <input
+            type="checkbox"
+            checked={saveNewAddress}
+            onChange={(e) => onToggleSaveNewAddress(e.target.checked)}
+          />
+          <span>Save this address to my account for faster checkout next time</span>
+        </label>
+      )}
 
       {/* Luxury Delivery Method Option */}
       <div className="co-delivery-option is-selected">
@@ -641,17 +815,21 @@ function CheckoutPage() {
   const selectedProduct     = locationState.selectedProduct || locationState.product || null;
   const incomingPincode     = locationState.pincode      || '';
   const incomingPincodeData = locationState.pincodeData  || null;
-  const isAuthenticated     = isUserAuthenticated();
-  const userProfile         = getUserProfile();
+  const [isAuthenticated, setIsAuthenticated] = useState(() => isUserAuthenticated());
+  const [userProfile,     setUserProfile]     = useState(() => getUserProfile());
 
-  const [step,          setStep]          = useState(0);
-  const [success,       setSuccess]       = useState(false);
-  const [orderPlacing,  setOrderPlacing]  = useState(false);
-  const [errorMessage,  setErrorMessage]  = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('ONLINE'); // PhonePe ONLY
-  const [checkoutMode,  setCheckoutMode]  = useState(() =>
-    locationState.checkoutMode ?? (isAuthenticated ? 'user' : 'prompt')
+  const [step,             setStep]             = useState(0);
+  const [success,          setSuccess]          = useState(false);
+  const [orderPlacing,     setOrderPlacing]     = useState(false);
+  const [errorMessage,     setErrorMessage]     = useState('');
+  const [paymentMethod,    setPaymentMethod]    = useState('ONLINE'); // PhonePe ONLY
+  const [checkoutMode,     setCheckoutMode]     = useState(() =>
+    locationState.checkoutMode ?? (isUserAuthenticated() ? 'user' : 'prompt')
   );
+  const [savedAddresses,    setSavedAddresses]    = useState([]);
+  const [addressesLoading,  setAddressesLoading]  = useState(() => isUserAuthenticated());
+  const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [saveNewAddress,    setSaveNewAddress]    = useState(false);
 
   // Coupon code state for enhanced luxury experience
   const [couponInput, setCouponInput] = useState('');
@@ -787,10 +965,38 @@ function CheckoutPage() {
     };
 
     try {
+      if (isAuthenticated && selectedAddressId === 'new' && saveNewAddress) {
+        saveUserAddressApi({
+          full_name: payload.customer_name,
+          user_email: payload.email,
+          phone: payload.phone,
+          address_line1: payload.shipping_address,
+          address_line2: '',
+          city: payload.city,
+          state: payload.state,
+          pincode: payload.pincode,
+          country: payload.country,
+          address_type: 'home',
+          is_default: savedAddresses.length === 0,
+        }).catch(() => {});
+      }
+
       const result = await createOrderOnline(payload);
       const redirectUrl = result.redirect_url || result.payment_url;
+      const createdOrderId = result.order_id || result.merchantOrderId || result.merchant_order_id || '';
+
+      const emailOrderSnapshot = {
+        order_id:     createdOrderId,
+        email:        payload.email,
+        customerName: payload.customer_name,
+        items:        normalizedItems,
+        shipping:     payload.shipping_cost,
+        tax:          payload.tax,
+        total:        payload.total_amount,
+      };
 
       if (result.status === true && redirectUrl) {
+        stashPendingOrderForEmail(emailOrderSnapshot);
         toast.info('🔄 Redirecting to PhonePe payment gateway…', {
           position: 'top-right',
           autoClose: 2000,
@@ -803,7 +1009,8 @@ function CheckoutPage() {
       }
 
       if (result.status === true || result.status === 'true') {
-        toast.success(`✅ Order placed! Order ID: ${result.order_id || ''}`);
+        sendOrderConfirmationEmail(emailOrderSnapshot).catch(() => {});
+        toast.success(`✅ Order placed! Order ID: ${createdOrderId}`);
         clearCart();
         setSuccess(true);
       } else {
@@ -824,29 +1031,124 @@ function CheckoutPage() {
 
   const handleLogin = () => {
     navigate('/login', {
-      state: { from: '/checkout', selectedProduct, checkoutMode: 'user' },
+      state: {
+        from: '/checkout',
+        selectedProduct,
+        quantity: locationState.quantity || 1,
+        pincode: incomingPincode,
+        pincodeData: incomingPincodeData,
+        checkoutMode: 'user',
+      },
     });
   };
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      setCheckoutMode('user');
+  const applySavedAddress = (addr, profile = userProfile) => {
+    if (!addr) return;
+    const { firstName, lastName } = splitNameParts(addr.full_name, profile || {});
+    const combinedAddr = [addr.address_line1, addr.address_line2].filter(Boolean).join(', ');
+    setShipping((prev) => ({
+      firstName: firstName || prev.firstName || '',
+      lastName:  lastName  || prev.lastName  || '',
+      address:   combinedAddr || prev.address || '',
+      city:      addr.city  || '',
+      state:     addr.state || '',
+      zip:       addr.pincode || incomingPincode || '',
+      phone:     addr.phone || sanitizeIndianPhone(profile?.phone || profile?.mobile || profile?.phone_number || prev.phone),
+      email:     addr.user_email || profile?.email || prev.email || '',
+    }));
+  };
+
+  const handleSelectAddress = (addrId) => {
+    setSelectedAddressId(addrId);
+    if (addrId === 'new') {
+      const { firstName, lastName } = splitNameParts('', userProfile || {});
+      setShipping((prev) => ({
+        firstName: prev.firstName || firstName,
+        lastName:  prev.lastName  || lastName,
+        address:   '',
+        city:      '',
+        state:     '',
+        zip:       incomingPincode || '',
+        phone:     prev.phone || sanitizeIndianPhone(userProfile?.phone || userProfile?.mobile || userProfile?.phone_number),
+        email:     prev.email || userProfile?.email || '',
+      }));
+      return;
     }
-  }, [isAuthenticated]);
+    const chosen = savedAddresses.find((a) => a.id === addrId);
+    if (chosen) applySavedAddress(chosen, userProfile);
+  };
 
   useEffect(() => {
-    if (!isAuthenticated || !userProfile) return;
-    setShipping((prev) => ({
-      firstName: prev.firstName || userProfile.first_name || userProfile.name?.split(' ')[0] || '',
-      lastName:  prev.lastName  || userProfile.last_name  || userProfile.name?.split(' ').slice(1).join(' ') || '',
-      address:   prev.address   || userProfile.address    || userProfile.shipping_address || '',
-      city:      prev.city      || userProfile.city       || '',
-      state:     prev.state     || userProfile.state      || '',
-      zip:       incomingPincode || prev.zip || userProfile.zip || userProfile.pin_code || '',
-      phone:     prev.phone     || userProfile.phone || userProfile.mobile || userProfile.phone_number || '',
-      email:     prev.email     || userProfile.email || '',
-    }));
-  }, [isAuthenticated, userProfile, incomingPincode]);
+    const syncAuth = () => {
+      const authed = isUserAuthenticated();
+      setIsAuthenticated(authed);
+      setUserProfile(getUserProfile());
+      if (authed) setCheckoutMode('user');
+    };
+    window.addEventListener('authChange', syncAuth);
+    return () => window.removeEventListener('authChange', syncAuth);
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSavedAddresses([]);
+      setSelectedAddressId('');
+      setAddressesLoading(false);
+      return;
+    }
+
+    setCheckoutMode('user');
+    let active = true;
+    setAddressesLoading(true);
+
+    Promise.allSettled([fetchUserProfileApi(), fetchUserAddressesApi()])
+      .then(([profileRes, addressesRes]) => {
+        if (!active) return;
+
+        const localProf = getUserProfile() || {};
+        const apiProf = profileRes.status === 'fulfilled' && profileRes.value ? profileRes.value : {};
+        const mergedProfile = { ...localProf, ...apiProf };
+        setUserProfile(mergedProfile);
+        try {
+          localStorage.setItem('user_profile', JSON.stringify(mergedProfile));
+        } catch {
+          // ignore
+        }
+
+        const rawList =
+          addressesRes.status === 'fulfilled' && Array.isArray(addressesRes.value)
+            ? addressesRes.value
+            : [];
+        const normalised = rawList.map(normaliseDbAddress);
+        setSavedAddresses(normalised);
+
+        if (normalised.length > 0) {
+          const defaultAddr = normalised.find((a) => a.is_default) || normalised[0];
+          setSelectedAddressId(defaultAddr.id);
+          applySavedAddress(defaultAddr, mergedProfile);
+        } else {
+          const { firstName, lastName } = splitNameParts('', mergedProfile);
+          setShipping((prev) => ({
+            firstName: prev.firstName || firstName,
+            lastName:  prev.lastName  || lastName,
+            address:   prev.address   || mergedProfile.address || mergedProfile.shipping_address || '',
+            city:      prev.city      || mergedProfile.city || '',
+            state:     prev.state     || mergedProfile.state || '',
+            zip:       incomingPincode || prev.zip || mergedProfile.pincode || mergedProfile.zip || mergedProfile.pin_code || '',
+            phone:     prev.phone || sanitizeIndianPhone(mergedProfile.phone || mergedProfile.mobile || mergedProfile.phone_number),
+            email:     prev.email || mergedProfile.email || '',
+          }));
+        }
+      })
+      .finally(() => {
+        if (active) setAddressesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, incomingPincode]);
 
   // Empty cart view
   if (orderItems.length === 0 && !success) {
@@ -1124,7 +1426,13 @@ function CheckoutPage() {
                         onNext={() => setStep(1)}
                         isAuthenticated={isAuthenticated}
                         userProfile={userProfile}
-                        incomingPincodeData={incomingPincodeData}
+                        savedAddresses={savedAddresses}
+                        selectedAddressId={selectedAddressId}
+                        onSelectAddress={handleSelectAddress}
+                        addressesLoading={addressesLoading}
+                        saveNewAddress={saveNewAddress}
+                        onToggleSaveNewAddress={setSaveNewAddress}
+                        onSwitchToLogin={handleLogin}
                       />
                     )}
 

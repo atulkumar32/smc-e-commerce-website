@@ -1,19 +1,75 @@
 import { useLocation, Link } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
+import { sendStashedOrderEmail } from '../../../services/emailService';
 import './style.scss';
 
 function PaymentSuccessPage() {
-  const { state } = useLocation();
+  const { state, search } = useLocation();
+  const [emailState, setEmailState] = useState({ status: 'idle', recipient: '', error: '' });
 
-  const orderId = state?.orderId || '';
+  const orderId =
+    state?.orderId ||
+    new URLSearchParams(search).get('orderId') ||
+    new URLSearchParams(search).get('morderid') ||
+    '';
   const message = state?.message || 'Your payment was successful!';
 
   useEffect(() => {
+    let active = true;
     toast.success('🎉 Order confirmed! Thank you for your purchase.', {
       position: 'top-right', autoClose: 4000,
     });
-  }, []);
+    setEmailState((prev) => ({ ...prev, status: 'sending', error: '' }));
+    sendStashedOrderEmail(orderId, state?.paymentData)
+      .then((res) => {
+        if (!active) return;
+        console.log('[PaymentSuccess] EmailJS outcome:', res);
+        if (!res || res.skipped) {
+          setEmailState({
+            status: 'skipped',
+            recipient: '',
+            error: res?.reason || 'Recipient email unavailable for this session.',
+          });
+          return;
+        }
+        setEmailState({ status: 'sent', recipient: res.email || '', error: '' });
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('[PaymentSuccess] EmailJS failed:', err);
+        setEmailState({
+          status: 'error',
+          recipient: '',
+          error: err?.text || err?.message || 'EmailJS send failed',
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [orderId, state?.paymentData]);
+
+  const handleRetryEmail = () => {
+    setEmailState((prev) => ({ ...prev, status: 'sending', error: '' }));
+    sendStashedOrderEmail(orderId, state?.paymentData, { force: true })
+      .then((res) => {
+        if (!res || res.skipped) {
+          setEmailState({
+            status: 'skipped',
+            recipient: '',
+            error: res?.reason || 'Recipient email unavailable.',
+          });
+          return;
+        }
+        toast.success(`Confirmation email sent to ${res.email || 'your email'}`);
+        setEmailState({ status: 'sent', recipient: res.email || '', error: '' });
+      })
+      .catch((err) => {
+        const msg = err?.text || err?.message || 'EmailJS send failed';
+        toast.error(`Email failed: ${msg}`);
+        setEmailState({ status: 'error', recipient: '', error: msg });
+      });
+  };
 
   return (
     <div className="pay-result pay-result--success">
@@ -74,7 +130,39 @@ function PaymentSuccessPage() {
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
               <polyline points="22,6 12,13 2,6"/>
             </svg>
-            <span>Confirmation sent to your registered contact</span>
+            <span>
+              {emailState.status === 'sending'
+                ? 'Sending order confirmation email…'
+                : emailState.status === 'sent' && emailState.recipient
+                ? <>Confirmation sent to <strong>{emailState.recipient}</strong></>
+                : emailState.status === 'sent'
+                ? 'Confirmation sent to your registered email'
+                : emailState.status === 'error'
+                ? (
+                  <>
+                    Email delivery error: <strong>{emailState.error}</strong>{' '}
+                    <button
+                      type="button"
+                      onClick={handleRetryEmail}
+                      style={{
+                        marginLeft: '6px',
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        color: '#00a040',
+                        fontWeight: 700,
+                        textDecoration: 'underline',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Retry
+                    </button>
+                  </>
+                )
+                : emailState.status === 'skipped'
+                ? `Order confirmed (${emailState.error || 'No email on order session'})`
+                : 'Confirmation email queued'}
+            </span>
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { clearPendingOrderForEmail } from '../../../services/emailService';
 import './style.scss';
 
 function PaymentFailedPage() {
@@ -11,6 +12,7 @@ function PaymentFailedPage() {
   const message = state?.message || 'Payment could not be completed. Please try again.';
 
   useEffect(() => {
+    clearPendingOrderForEmail();
     toast.error('❌ Payment failed. Please try again.', {
       position: 'top-right', autoClose: 5000,
     });

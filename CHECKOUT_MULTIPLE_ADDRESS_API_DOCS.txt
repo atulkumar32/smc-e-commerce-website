@@ -1,0 +1,323 @@
+================================================================================
+SHREE MAHAVEER COLLECTIONS (SMC) — CHECKOUT & MULTIPLE DELIVERY ADDRESSES API DOCS
+================================================================================
+
+Base URL     : https://shreemahaveercollections.com/apis/v1/
+Content-Type : application/json
+
+This document describes all backend API contracts required for:
+  1. Guest vs. Logged-in Checkout
+  2. Auto-fetching logged-in customer profile details on the Checkout page
+  3. Fetching multiple saved delivery addresses for a logged-in user
+  4. Saving a new delivery address from Checkout / User Profile
+  5. Placing an order (both Guest & Logged-in customers)
+
+Frontend Files Calling These APIs:
+  - src/Config/UrlsConfig.js
+  - src/Actions/Users/UserAddressActions.js
+  - src/Actions/Users/FetchUserProfile.js
+  - src/Actions/Web/CreateOrderActions.js
+  - src/pages/checkout/index.jsx
+
+================================================================================
+GLOBAL CORS REQUIREMENTS (All Endpoints)
+================================================================================
+
+Respond to `OPTIONS` preflight requests with HTTP 204 (or 200) and include:
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, POST, OPTIONS
+  Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With
+
+Note:
+  - Do NOT require `X-USER-ID` header (it is omitted by the frontend).
+  - Do NOT fail with HTTP 404 when a user simply has 0 saved addresses; return
+    HTTP 200 with `{ "status": true, "data": [] }`.
+
+================================================================================
+API 1: GET USER SAVED DELIVERY ADDRESSES (MULTIPLE ADDRESSES)
+================================================================================
+
+Method       : GET
+Endpoint     : smc/user/api/GetUserAddresses.php
+Full URL     : https://shreemahaveercollections.com/apis/v1/smc/user/api/GetUserAddresses.php?user_id=15
+Frontend Ref : USER_APIS.ADDRESS_LIST -> fetchUserAddressesApi()
+
+Headers:
+  Authorization: Bearer <user_token>    (optional if validated by query user_id)
+
+Query Parameters:
+  - user_id (int, required) : Logged-in customer's user_id
+
+Backend Behavior:
+  - Query all active saved addresses for `user_id`.
+  - Sort default address first, then newest first:
+      ORDER BY is_default DESC, id DESC
+
+Success Response (200 OK — Multiple Addresses Found):
+  {
+    "status": true,
+    "message": "Addresses fetched successfully",
+    "data": [
+      {
+        "id": 12,
+        "user_id": 15,
+        "full_name": "Pradip Mourya",
+        "user_email": "pradipmourya8057@gmail.com",
+        "phone": "9876543210",
+        "address_line1": "Flat 402, Shree Residency, MG Road",
+        "address_line2": "Near City Mall",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "pincode": "411001",
+        "country": "India",
+        "address_type": "home",
+        "is_default": 1,
+        "created_at": "2026-12-20 11:20:00"
+      },
+      {
+        "id": 15,
+        "user_id": 15,
+        "full_name": "Pradip Mourya",
+        "user_email": "pradipmourya8057@gmail.com",
+        "phone": "9876543210",
+        "address_line1": "Tower B, 3rd Floor, Cyber IT Park",
+        "address_line2": "Hinjewadi Phase 2",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "pincode": "411057",
+        "country": "India",
+        "address_type": "work",
+        "is_default": 0,
+        "created_at": "2026-12-21 09:15:00"
+      }
+    ]
+  }
+
+Success Response (200 OK — No Saved Addresses Yet):
+  {
+    "status": true,
+    "message": "No saved addresses found",
+    "data": []
+  }
+
+Error Response (400 / 401):
+  {
+    "status": false,
+    "message": "Invalid or missing user_id"
+  }
+
+cURL Test:
+  curl -X GET "https://shreemahaveercollections.com/apis/v1/smc/user/api/GetUserAddresses.php?user_id=15"
+
+================================================================================
+API 2: SAVE / ADD (OR UPDATE) DELIVERY ADDRESS
+================================================================================
+
+Method       : POST
+Endpoint     : smc/user/api/SaveUserAddress.php
+Full URL     : https://shreemahaveercollections.com/apis/v1/smc/user/api/SaveUserAddress.php
+Frontend Ref : USER_APIS.ADDRESS_SAVE -> saveUserAddressApi(fields)
+
+Headers:
+  Content-Type  : application/json
+  Authorization : Bearer <user_token>
+
+Request Body (JSON):
+  {
+    "id": 12,                                    // optional: include only when updating an existing address
+    "user_id": 15,                               // required (int)
+    "full_name": "Pradip Mourya",                // required (string)
+    "user_email": "pradipmourya8057@gmail.com",  // required (string)
+    "phone": "9876543210",                       // required (10-digit string)
+    "address_line1": "Flat 402, Shree Residency",// required (string)
+    "address_line2": "Near City Mall",           // optional (string)
+    "city": "Pune",                              // required (string)
+    "state": "Maharashtra",                      // required (string)
+    "pincode": "411001",                         // required (6-digit string)
+    "country": "India",                          // optional, default "India"
+    "address_type": "home",                      // "home" | "work" | "other"
+    "is_default": 1                              // 1 or 0
+  }
+
+Backend Rules:
+  1. Validate `user_id`, `full_name`, `phone`, `address_line1`, `city`, `state`, `pincode`.
+  2. If `is_default == 1`, set `is_default = 0` on all other rows for that `user_id`
+     before inserting/updating so only 1 address is marked default.
+  3. If `id` is provided AND belongs to `user_id`, UPDATE that row; otherwise INSERT a new row.
+  4. If this is the user's very first address, force `is_default = 1`.
+
+Success Response (200 OK):
+  {
+    "status": true,
+    "message": "Address saved successfully",
+    "data": {
+      "id": 18,
+      "user_id": 15,
+      "full_name": "Pradip Mourya",
+      "user_email": "pradipmourya8057@gmail.com",
+      "phone": "9876543210",
+      "address_line1": "Flat 402, Shree Residency",
+      "address_line2": "Near City Mall",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "pincode": "411001",
+      "country": "India",
+      "address_type": "home",
+      "is_default": 1
+    }
+  }
+
+Error Response (400 / 422):
+  {
+    "status": false,
+    "message": "Required fields missing: pincode"
+  }
+
+cURL Test:
+  curl -X POST "https://shreemahaveercollections.com/apis/v1/smc/user/api/SaveUserAddress.php" ^
+    -H "Content-Type: application/json" ^
+    -d "{\"user_id\":15,\"full_name\":\"Pradip Mourya\",\"user_email\":\"pradipmourya8057@gmail.com\",\"phone\":\"9876543210\",\"address_line1\":\"Flat 402, Shree Residency\",\"address_line2\":\"Near City Mall\",\"city\":\"Pune\",\"state\":\"Maharashtra\",\"pincode\":\"411001\",\"country\":\"India\",\"address_type\":\"home\",\"is_default\":1}"
+
+================================================================================
+API 3: GET CUSTOMER PROFILE DETAILS (CHECKOUT AUTO-FILL)
+================================================================================
+
+Method       : POST
+Endpoint     : smc/user/api/GetUserProfileDetails.php
+Full URL     : https://shreemahaveercollections.com/apis/v1/smc/user/api/GetUserProfileDetails.php
+Frontend Ref : USER_APIS.PROFILE_GET -> fetchUserProfileApi()
+
+Headers:
+  Content-Type  : application/json
+  Authorization : Bearer <user_token>
+
+Request Body (JSON):
+  {
+    "user_id": 15,
+    "email": "pradipmourya8057@gmail.com"
+  }
+
+Success Response (200 OK):
+  {
+    "status": true,
+    "data": {
+      "id": 15,
+      "user_id": 15,
+      "name": "Pradip Mourya",
+      "first_name": "Pradip",
+      "last_name": "Mourya",
+      "email": "pradipmourya8057@gmail.com",
+      "phone": "9876543210",
+      "address": "Flat 402, Shree Residency, MG Road",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "pincode": "411001"
+    }
+  }
+
+Note:
+  Checkout calls API 1 (`GetUserAddresses.php`) and API 3 (`GetUserProfileDetails.php`)
+  together in parallel as soon as a logged-in customer opens `/checkout`.
+  - If `GetUserAddresses.php` returns 1 or more addresses, Checkout selects the
+    default address (`is_default = 1`, or first item), renders all addresses as
+    clickable delivery options, and pre-fills the shipping form.
+  - If `GetUserAddresses.php` returns `[]`, Checkout falls back to the customer
+    profile fields returned by `GetUserProfileDetails.php` / login profile.
+
+================================================================================
+API 4: CREATE ONLINE ORDER (GUEST OR LOGGED-IN USER CHECKOUT)
+================================================================================
+
+Method       : POST
+Endpoint     : smc/api/v1/data/CreateOrderOnline.php
+Full URL     : https://shreemahaveercollections.com/apis/v1/smc/api/v1/data/CreateOrderOnline.php
+Frontend Ref : WEB_URLS.PAYMENT_API -> createOrderOnline(payload)
+
+Request Body (JSON):
+  {
+    "payment_method": "ONLINE",
+    "payment_status": "pending",
+    "order_status": "pending",
+    "customer_name": "Pradip Mourya",
+    "email": "pradipmourya8057@gmail.com",
+    "phone": "9876543210",
+    "shipping_address": "Flat 402, Shree Residency, Near City Mall",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "country": "India",
+    "pincode": "411001",
+    "items": [
+      {
+        "product_id": "SMC-00001",
+        "variant_id": "PROD_VAR_00001",
+        "name": "Galaxy Star Kids Backpack",
+        "quantity": 1,
+        "price": 953.16,
+        "total_price": 953.16,
+        "selectedColor": "Pastel Blue",
+        "selectedSize": "Free Size",
+        "image": "uploads/products/..."
+      }
+    ],
+    "shipping_cost": 0,
+    "subtotal": 953.16,
+    "tax": 76,
+    "total_amount": 1029.16
+  }
+
+Backend Support Required for Guest & Logged-In Orders:
+  1. Guest Orders:
+     - Do NOT require login token or `user_id` on `CreateOrderOnline.php`.
+     - If customer checked out as Guest (`user_id` not matched), allow `user_id = NULL`
+       and store `customer_name`, `email`, `phone`, `shipping_address`, `city`,
+       `state`, `pincode`, `country` directly on the `orders` row.
+  2. Logged-in Orders:
+     - If `email` matches an existing registered user (or optional `user_id` is sent),
+       associate `orders.user_id` so the order also appears in `/user/orders`
+       (`userOrderDetailsList.php` matches `user_id = :user_id OR customer_email = :user_email`).
+
+Success Response (200 OK):
+  {
+    "status": true,
+    "order_id": "ODR17978139144E06",
+    "merchantOrderId": "ODR17978139144E06",
+    "redirect_url": "https://mercury-uat.phonepe.com/..."
+  }
+
+================================================================================
+RECOMMENDED MYSQL TABLE SCHEMA (`user_addresses`)
+================================================================================
+
+CREATE TABLE IF NOT EXISTS `user_addresses` (
+  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`       INT UNSIGNED NOT NULL,
+  `full_name`     VARCHAR(150) NOT NULL,
+  `user_email`    VARCHAR(190) DEFAULT NULL,
+  `phone`         VARCHAR(20)  NOT NULL,
+  `address_line1` VARCHAR(255) NOT NULL,
+  `address_line2` VARCHAR(255) DEFAULT '',
+  `city`          VARCHAR(100) NOT NULL,
+  `state`         VARCHAR(100) NOT NULL,
+  `pincode`       VARCHAR(12)  NOT NULL,
+  `country`       VARCHAR(80)  NOT NULL DEFAULT 'India',
+  `address_type`  ENUM('home', 'work', 'other') NOT NULL DEFAULT 'home',
+  `is_default`    TINYINT(1)   NOT NULL DEFAULT 0,
+  `created_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_addresses_user_id` (`user_id`),
+  KEY `idx_user_addresses_default` (`user_id`, `is_default`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+================================================================================
+SUMMARY CHECKLIST FOR BACKEND DEVELOPER
+================================================================================
+  [1] `GetUserAddresses.php?user_id=...` accepts GET, returns `{ status: true, data: [...] }`
+      sorted by `is_default DESC, id DESC`, and returns empty array `[]` (HTTP 200) if none.
+  [2] `SaveUserAddress.php` accepts POST JSON, clears previous `is_default=1` when saving
+      a new default address, supports optional `id` for updates, returns saved object.
+  [3] `GetUserProfileDetails.php` accepts POST `{ user_id, email }` without requiring
+      `X-USER-ID` header and returns user's contact & primary address fields.
+  [4] `CreateOrderOnline.php` accepts both guest checkouts (no auth token required)
+      and logged-in user checkouts, storing full delivery address fields per order.
+================================================================================

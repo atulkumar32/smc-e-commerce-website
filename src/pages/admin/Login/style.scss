@@ -1,122 +1,388 @@
+// ── Admin Login — Full-Bleed Architectural Background + Executive Banner UI ───
+
 .admin-login {
-  display: flex;
   min-height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 3vw, 36px);
+  background-color: #071224;
+  overflow-x: hidden;
+  font-family: 'Plus Jakarta Sans', 'Hanken Grotesk', 'Segoe UI', sans-serif;
 
-  // ── Left decorative panel ──────────────────────────────────────────────────
-  &__panel {
-    display: none;
-    width: 420px;
-    flex-shrink: 0;
-    background: linear-gradient(145deg, #003c8f 0%, #1565c0 50%, #1976d2 100%);
-    position: relative;
-    overflow: hidden;
-
-    @media (min-width: 900px) {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    // Decorative circles
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.06);
-    }
-    &::before {
-      width: 380px;
-      height: 380px;
-      top: -100px;
-      right: -120px;
-    }
-    &::after {
-      width: 280px;
-      height: 280px;
-      bottom: -80px;
-      left: -80px;
-    }
+  // Full-bleed dark editorial background banner
+  &__bg-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(
+        135deg,
+        rgba(6, 15, 31, 0.9) 0%,
+        rgba(9, 25, 52, 0.78) 50%,
+        rgba(6, 15, 31, 0.92) 100%
+      ),
+      var(--admin-bg-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transform: scale(1.03);
+    filter: saturate(0.95);
+    pointer-events: none;
   }
 
-  &__panel-content {
+  // Subtle architectural grid texture
+  &__bg-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(200, 164, 119, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200, 164, 119, 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 20%, transparent 80%);
+    pointer-events: none;
+  }
+
+  // Centered two-column shell
+  &__shell {
     position: relative;
     z-index: 1;
-    text-align: center;
-    padding: 2rem;
+    width: 100%;
+    max-width: 1060px;
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 28px 80px rgba(2, 8, 20, 0.62),
+      0 0 0 1px rgba(200, 164, 119, 0.18);
+
+    @media (max-width: 920px) {
+      grid-template-columns: 1fr;
+      max-width: 500px;
+      border-radius: 18px;
+    }
   }
 
-  &__logo-wrap {
-    width: 96px;
-    height: 96px;
+  // ── Left Visual Showcase Banner ─────────────────────────────────────────────
+  &__banner {
+    position: relative;
+    min-height: 600px;
+    padding: clamp(28px, 4vw, 44px);
+    display: flex;
+    flex-direction: column;
+    background-color: #091830;
+    background-image: var(--admin-banner-image);
+    background-size: cover;
+    background-position: 78% center;
+    overflow: hidden;
+
+    @media (max-width: 920px) {
+      display: none;
+    }
+  }
+
+  &__banner-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      145deg,
+      rgba(5, 16, 36, 0.94) 0%,
+      rgba(8, 25, 54, 0.84) 55%,
+      rgba(7, 20, 42, 0.66) 100%
+    );
+    z-index: 0;
+  }
+
+  &__banner-glow {
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    top: -110px;
+    right: -90px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.15);
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  &__banner-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    justify-content: space-between;
+    gap: 28px;
+  }
+
+  &__brand-row {
     display: flex;
     align-items: center;
-    justify-content: center;
-    margin: 0 auto 1.5rem;
-    backdrop-filter: blur(4px);
-    border: 2px solid rgba(255, 255, 255, 0.25);
+    gap: 14px;
   }
 
-  &__panel-title {
-    color: #fff !important;
-    font-weight: 800 !important;
-    font-size: 2rem !important;
-    letter-spacing: -0.5px;
-    margin-bottom: 0.5rem !important;
+  &__brand-mark {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1.5px solid rgba(212, 175, 55, 0.45);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
   }
 
-  &__panel-sub {
-    color: rgba(255, 255, 255, 0.75) !important;
-    font-size: 0.95rem !important;
-  }
-
-  &__panel-dots {
+  &__brand-meta {
     display: flex;
-    gap: 8px;
-    justify-content: center;
-    margin-top: 2.5rem;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  &__brand-name {
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  &__brand-badge {
+    align-self: flex-start;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #f3d78a;
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid rgba(212, 175, 55, 0.32);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+
+  &__hero-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: #d4af37;
+  }
+
+  &__banner-title {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    font-size: clamp(1.65rem, 2.4vw, 2.1rem) !important;
+    line-height: 1.18 !important;
+    letter-spacing: -0.02em;
+    margin: 0 !important;
+  }
+
+  &__banner-sub {
+    color: rgba(226, 232, 240, 0.82) !important;
+    font-size: 0.92rem !important;
+    line-height: 1.6 !important;
+    max-width: 440px;
+  }
+
+  &__highlights {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__highlight-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+    transition: border-color 0.2s ease, background 0.2s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(212, 175, 55, 0.35);
+    }
+
+    strong {
+      display: block;
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
 
     span {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.4);
+      display: block;
+      color: rgba(203, 213, 225, 0.82);
+      font-size: 0.75rem;
+      line-height: 1.35;
+    }
+  }
 
-      &:first-child {
-        background: rgba(255, 255, 255, 0.9);
-        width: 24px;
-        border-radius: 4px;
+  &__highlight-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    color: #f3d78a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  &__banner-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(226, 232, 240, 0.75);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  // ── Right Form Side ─────────────────────────────────────────────────────────
+  &__form-side {
+    background: #ffffff;
+    padding: clamp(26px, 4.5vw, 48px) clamp(22px, 4vw, 44px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  &__mobile-header {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 22px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #071426 0%, #0f294d 100%);
+    color: #ffffff;
+
+    @media (max-width: 920px) {
+      display: flex;
+    }
+
+    strong {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    span {
+      display: block;
+      font-size: 0.72rem;
+      color: #f3d78a;
+      font-weight: 600;
+    }
+  }
+
+  &__mobile-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    object-fit: cover;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    flex-shrink: 0;
+  }
+
+  &__form-head {
+    margin-bottom: 26px;
+  }
+
+  &__form-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #8c6b32;
+    background: #fdf8ee;
+    border: 1px solid rgba(200, 164, 119, 0.45);
+    padding: 4px 10px;
+    border-radius: 99px;
+    margin-bottom: 12px;
+  }
+
+  &__title {
+    font-weight: 800 !important;
+    color: #0b1628 !important;
+    font-size: 1.75rem !important;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px !important;
+  }
+
+  &__subtitle {
+    color: #64748b !important;
+    font-size: 0.875rem !important;
+    line-height: 1.5 !important;
+  }
+
+  &__form {
+    .MuiOutlinedInput-root {
+      border-radius: 10px;
+      background: #f8fafc;
+      transition: background 0.2s ease;
+
+      &.Mui-focused {
+        background: #ffffff;
       }
     }
   }
 
-  // ── Right form side ────────────────────────────────────────────────────────
-  &__form-side {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f4f6f8;
-    padding: 2rem 1rem;
-  }
-
-  &__card {
-    width: 100%;
-    max-width: 440px;
-    border-radius: 16px !important;
-    border: 1px solid rgba(0, 0, 0, 0.08) !important;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08) !important;
-  }
-
-  &__card-content {
-    padding: 2.5rem !important;
-  }
-
-  &__title {
+  &__submit-btn {
+    padding: 13px 20px !important;
+    border-radius: 10px !important;
     font-weight: 700 !important;
-    color: #1a1a2e !important;
-    margin-bottom: 0.25rem !important;
+    font-size: 0.95rem !important;
+    text-transform: none !important;
+    letter-spacing: 0.01em !important;
+    background: linear-gradient(135deg, #001f3f 0%, #0d3468 100%) !important;
+    box-shadow: 0 10px 24px rgba(0, 31, 63, 0.22) !important;
+
+    &:hover {
+      background: linear-gradient(135deg, #062a52 0%, #134485 100%) !important;
+      box-shadow: 0 14px 28px rgba(0, 31, 63, 0.28) !important;
+    }
+  }
+
+  &__form-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  &__security-copy {
+    color: #64748b !important;
+    font-size: 0.76rem !important;
+  }
+
+  &__back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #001f3f;
+    text-decoration: none;
+    transition: color 0.18s ease;
+
+    &:hover {
+      color: #a67c37;
+    }
   }
 }

@@ -76,16 +76,21 @@ function LoginPage() {
   const rawFrom = location.state?.from;
   const returnTo =
     (typeof rawFrom === 'string' ? rawFrom : rawFrom?.pathname) || '/user/dashboard';
-  const redirectState = location.state?.selectedProduct
-    ? {
-        selectedProduct: location.state.selectedProduct,
-        product: location.state.selectedProduct,
-        quantity: location.state.selectedProduct.quantity || location.state.quantity || 1,
-        checkoutMode: location.state.checkoutMode || 'user',
-        pincode: location.state.pincode,
-        pincodeData: location.state.pincodeData,
-      }
-    : undefined;
+  const redirectState =
+    location.state && (location.state.selectedProduct || returnTo === '/checkout')
+      ? {
+          ...(location.state.selectedProduct
+            ? {
+                selectedProduct: location.state.selectedProduct,
+                product: location.state.selectedProduct,
+                quantity: location.state.selectedProduct.quantity || location.state.quantity || 1,
+              }
+            : {}),
+          checkoutMode: location.state.checkoutMode || 'user',
+          pincode: location.state.pincode || '',
+          pincodeData: location.state.pincodeData || null,
+        }
+      : undefined;
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [rememberMe, setRememberMe] = useState(true);

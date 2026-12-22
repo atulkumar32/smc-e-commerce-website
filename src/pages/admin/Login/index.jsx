@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Box,
-  Card,
-  CardContent,
   TextField,
   Button,
   Typography,
@@ -19,15 +17,38 @@ import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
-import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
+import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
+import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import adminTheme from "../../../theme/adminTheme";
 import { adminLoginAction } from "../../../Actions/AuthAction";
 import { saveAdminAuth } from "../../../services/apiClients";
 import { notifyError, showSuccess } from "../../../utils/toastNotify";
+import adminBannerImg from "../../../assets/hero/banner_backpack.jpg";
+import smcMonogram from "../../../assets/Logo/smc-title-icon.png";
 import "./style.scss";
 
+const BANNER_HIGHLIGHTS = [
+  {
+    icon: <Inventory2OutlinedIcon sx={{ fontSize: 18 }} />,
+    title: "Catalog & Variants",
+    desc: "Manage master bags, SKUs, and pricing",
+  },
+  {
+    icon: <LocalShippingOutlinedIcon sx={{ fontSize: 18 }} />,
+    title: "Orders & Dispatch",
+    desc: "Invoices, RTD tracking, and PIN coverage",
+  },
+  {
+    icon: <AssessmentOutlinedIcon sx={{ fontSize: 18 }} />,
+    title: "Store Operations",
+    desc: "Customers, coupons, reviews, and campaigns",
+  },
+];
+
 function AdminLoginPage() {
-  const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -54,9 +75,8 @@ function AdminLoginPage() {
       }
 
       showSuccess("Admin signed in successfully");
-      // console.log("DATA admin :", res)
       if (res.status === true) {
-        window.location.href = "/admin/dashboard"; // Force full reload to ensure auth state is fresh
+        window.location.href = "/admin/dashboard";
         return;
       }
     } catch (err) {
@@ -64,7 +84,6 @@ function AdminLoginPage() {
       setError(message);
       notifyError(err, message);
     } finally {
-      // console.log("🧹 Login process finished");
       setLoading(false);
     }
   };
@@ -72,129 +91,199 @@ function AdminLoginPage() {
   return (
     <ThemeProvider theme={adminTheme}>
       <CssBaseline />
-      <Box className="admin-login">
-        {/* Left decorative panel */}
-        <Box className="admin-login__panel">
-          <Box className="admin-login__panel-content">
-            <Box className="admin-login__logo-wrap">
-              <AdminPanelSettingsOutlinedIcon
-                sx={{ fontSize: 56, color: "#fff" }}
-              />
-            </Box>
-            <Typography variant="h4" className="admin-login__panel-title">
-              SMC Admin
-            </Typography>
-            <Typography variant="body1" className="admin-login__panel-sub">
-              School Bags Management Portal
-            </Typography>
-            <Box className="admin-login__panel-dots">
-              <span />
-              <span />
-              <span />
-            </Box>
-          </Box>
-        </Box>
+      <Box
+        className="admin-login"
+        style={{ "--admin-bg-image": `url(${adminBannerImg})` }}
+      >
+        <div className="admin-login__bg-backdrop" aria-hidden="true" />
+        <div className="admin-login__bg-grid" aria-hidden="true" />
 
-        {/* Right form panel */}
-        <Box className="admin-login__form-side">
-          <Card className="admin-login__card" elevation={0}>
-            <CardContent className="admin-login__card-content">
-              <Typography variant="h5" className="admin-login__title">
-                Welcome back
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Sign in to your admin account
-              </Typography>
+        <Box className="admin-login__shell">
+          {/* Left Executive Visual Banner */}
+          <Box
+            className="admin-login__banner"
+            style={{ "--admin-banner-image": `url(${adminBannerImg})` }}
+          >
+            <div className="admin-login__banner-overlay" aria-hidden="true" />
+            <div className="admin-login__banner-glow" aria-hidden="true" />
 
-              {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                  {error}
-                </Alert>
-              )}
-
-              <Box component="form" onSubmit={handleSubmit} noValidate>
-                <TextField
-                  label="Email Address"
-                  type="email"
-                  fullWidth
-                  required
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={handleChange("email")}
-                  sx={{ mb: 2 }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <EmailOutlinedIcon fontSize="small" color="action" />
-                      </InputAdornment>
-                    ),
-                  }}
+            <div className="admin-login__banner-inner">
+              <div className="admin-login__brand-row">
+                <img
+                  src={smcMonogram}
+                  alt="Shree Mahaveer Collections"
+                  className="admin-login__brand-mark"
                 />
+                <div className="admin-login__brand-meta">
+                  <span className="admin-login__brand-name">
+                    Shree Mahaveer Collections
+                  </span>
+                  <span className="admin-login__brand-badge">
+                    SMC ADMIN PORTAL
+                  </span>
+                </div>
+              </div>
 
-                <TextField
-                  label="Password"
-                  type={showPassword ? "text" : "password"}
-                  fullWidth
-                  required
-                  autoComplete="current-password"
-                  value={form.password}
-                  onChange={handleChange("password")}
-                  sx={{ mb: 3 }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <LockOutlinedIcon fontSize="small" color="action" />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          size="small"
-                          onClick={() => setShowPassword((v) => !v)}
-                          edge="end"
-                          aria-label={
-                            showPassword ? "Hide password" : "Show password"
-                          }
-                        >
-                          {showPassword ? (
-                            <VisibilityOff fontSize="small" />
-                          ) : (
-                            <Visibility fontSize="small" />
-                          )}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-
-                <Button
-                  type="submit"
-                  variant="contained"
-                  fullWidth
-                  size="large"
-                  disabled={loading}
-                  startIcon={
-                    loading ? (
-                      <CircularProgress size={18} color="inherit" />
-                    ) : null
-                  }
-                  sx={{ py: 1.4, fontWeight: 700, fontSize: "1rem" }}
+              <div className="admin-login__hero-copy">
+                <span className="admin-login__eyebrow">
+                  EXECUTIVE CONTROL SUITE
+                </span>
+                <Typography variant="h3" className="admin-login__banner-title">
+                  Crafted Inventory &amp; Store Command Center.
+                </Typography>
+                <Typography
+                  variant="body1"
+                  className="admin-login__banner-sub"
                 >
-                  {loading ? "Signing in…" : "Sign In"}
-                </Button>
-              </Box>
+                  Manage handcrafted backpacks, SKU variants, live orders,
+                  invoices, and nationwide delivery operations from one unified
+                  workspace.
+                </Typography>
+              </div>
 
-              <Divider sx={{ my: 3 }} />
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                align="center"
-                display="block"
-              >
-                Admin access only · Unauthorised access is prohibited
+              <div className="admin-login__highlights">
+                {BANNER_HIGHLIGHTS.map((item) => (
+                  <div key={item.title} className="admin-login__highlight-item">
+                    <span className="admin-login__highlight-icon">
+                      {item.icon}
+                    </span>
+                    <div>
+                      <strong>{item.title}</strong>
+                      <span>{item.desc}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="admin-login__banner-footer">
+                <VerifiedUserOutlinedIcon sx={{ fontSize: 16, color: "#d4af37" }} />
+                <span>Protected Administrative Access · Session Authenticated</span>
+              </div>
+            </div>
+          </Box>
+
+          {/* Right Form Card */}
+          <Box className="admin-login__form-side">
+            <div className="admin-login__mobile-header">
+              <img
+                src={smcMonogram}
+                alt="SMC"
+                className="admin-login__mobile-mark"
+              />
+              <div>
+                <strong>Shree Mahaveer Collections</strong>
+                <span>Admin Control Portal</span>
+              </div>
+            </div>
+
+            <div className="admin-login__form-head">
+              <span className="admin-login__form-tag">ADMINISTRATOR SIGN IN</span>
+              <Typography variant="h4" className="admin-login__title">
+                Welcome Back
               </Typography>
-            </CardContent>
-          </Card>
+              <Typography
+                variant="body2"
+                className="admin-login__subtitle"
+              >
+                Enter your authorized credentials to access the dashboard.
+              </Typography>
+            </div>
+
+            {error && (
+              <Alert severity="error" sx={{ mb: 2.5, borderRadius: "10px" }}>
+                {error}
+              </Alert>
+            )}
+
+            <Box
+              component="form"
+              onSubmit={handleSubmit}
+              noValidate
+              className="admin-login__form"
+            >
+              <TextField
+                label="Admin Email Address"
+                type="email"
+                fullWidth
+                required
+                autoComplete="email"
+                value={form.email}
+                onChange={handleChange("email")}
+                sx={{ mb: 2.25 }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <EmailOutlinedIcon fontSize="small" color="action" />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+
+              <TextField
+                label="Password"
+                type={showPassword ? "text" : "password"}
+                fullWidth
+                required
+                autoComplete="current-password"
+                value={form.password}
+                onChange={handleChange("password")}
+                sx={{ mb: 3 }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <LockOutlinedIcon fontSize="small" color="action" />
+                    </InputAdornment>
+                  ),
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        size="small"
+                        onClick={() => setShowPassword((v) => !v)}
+                        edge="end"
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
+                      >
+                        {showPassword ? (
+                          <VisibilityOff fontSize="small" />
+                        ) : (
+                          <Visibility fontSize="small" />
+                        )}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
+
+              <Button
+                type="submit"
+                variant="contained"
+                fullWidth
+                size="large"
+                disabled={loading}
+                startIcon={
+                  loading ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : null
+                }
+                className="admin-login__submit-btn"
+              >
+                {loading ? "Signing In…" : "Sign In to Dashboard"}
+              </Button>
+            </Box>
+
+            <Divider sx={{ my: 3 }} />
+
+            <div className="admin-login__form-footer">
+              <Typography variant="caption" className="admin-login__security-copy">
+                Admin access only · Unauthorized access is prohibited
+              </Typography>
+              <Link to="/" className="admin-login__back-link">
+                <ArrowBackOutlinedIcon sx={{ fontSize: 15 }} />
+                <span>Return to Storefront</span>
+              </Link>
+            </div>
+          </Box>
         </Box>
       </Box>
     </ThemeProvider>
